@@ -13,6 +13,7 @@ function normalizeIraqiPhone(value: string) {
 }
 
 export async function POST(request: Request) {
+  try {
   const body = await request.json().catch(() => null) as { identifier?: string; password?: string } | null;
   const identifier = body?.identifier?.trim();
   const password = body?.password;
@@ -40,4 +41,8 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: "بيانات الدخول غير صحيحة." }, { status: 401 });
 
   return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("Sign-in API failed:", error);
+    return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات. تحقق من متغيرات Supabase وسجلات Vercel." }, { status: 500 });
+  }
 }

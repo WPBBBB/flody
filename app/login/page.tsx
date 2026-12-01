@@ -28,7 +28,14 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const response = await fetch("/api/auth/sign-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: toEnglishDigits(identifier.trim()), password }) });
-      const result = await response.json();
+      const responseText = await response.text();
+      let result: { error?: string } = {};
+      if (responseText.trim()) {
+        try { result = JSON.parse(responseText) as { error?: string }; }
+        catch { throw new Error(`استجابة غير متوقعة من الخادم (HTTP ${response.status}). تحقق من سجلات Vercel.`); }
+      } else {
+        throw new Error(`لم يُرجع الخادم استجابة (HTTP ${response.status}). تحقق من سجلات Vercel.`);
+      }
       if (!response.ok) throw new Error(result.error ?? "تعذر تسجيل الدخول.");
       router.push("/dashboard");
     } catch (error) {
