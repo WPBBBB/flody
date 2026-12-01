@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Archive, BarChart3, Bell, ChevronDown, ChevronRight, FilePlus2, FileText, LayoutDashboard,
+  LogOut, Menu, Moon, Search, Settings2, Sun, X,
+} from "lucide-react";
+import { Brand } from "@/components/brand";
+import { CurrentArabicDate } from "@/components/current-arabic-date";
+import { useTheme } from "@/components/theme-provider";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+
+const links = [
+  { label: "الرئيسية", href: "/dashboard", icon: LayoutDashboard },
+  { label: "إنشاء حالة", href: "/dashboard/create", icon: FilePlus2 },
+  { label: "البريد الوارد", href: "/dashboard/inbox", icon: Archive },
+  { label: "بريد المكتب", href: "/dashboard/office-mail", icon: FileText },
+  { label: "التقارير", href: "/dashboard/reports", icon: BarChart3 },
+  { label: "استعلام", href: "/dashboard/search", icon: Search },
+  { label: "الإعدادات", href: "/dashboard/settings", icon: Settings2 },
+];
+
+const titleByPath: Record<string, string> = Object.fromEntries(links.map((item) => [item.href, item.label]));
+
+export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [userName, setUserName] = useState("مستخدم النظام");
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" }).then(async (response) => {
+      const result = await response.json();
+      if (!response.ok) throw new Error("unauthenticated");
+      if (active) setUserName(result.user.full_name || "مستخدم النظام");
+    }).then(() => { if (active) setReady(true); }).catch(() => { router.replace("/login"); });
+    return () => { active = false; };
+  }, [router]);
+
+  useEffect(() => setMobileOpen(false), [pathname]);
+
+  const handleLogout = async () => {
+    try { await createSupabaseBrowserClient().auth.signOut(); } catch { await fetch("/api/auth/sign-out", { method: "POST" }); }
+    router.push("/login");
+  };
+  const currentTitle = titleByPath[pathname] ?? "البريد";
+
+  if (!ready) return <div className="app-skeleton-screen" aria-label="جارٍ تحميل مساحة العمل"><aside className="app-skeleton-sidebar"><span className="skeleton-line skeleton-line-wide" />{Array.from({ length: 7 }, (_, index) => <span className="skeleton-line skeleton-line-wide" key={index} />)}<span className="skeleton-line" /></aside><main className="app-skeleton-main"><header><span className="skeleton-line" /><span className="skeleton-circle" /></header><div className="app-skeleton-stats">{Array.from({ length: 4 }, (_, index) => <span className="skeleton-card" key={index} />)}</div><span className="skeleton-card app-skeleton-panel" /><span className="skeleton-card app-skeleton-panel" /></main></div>;
+
+  return (
+    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+      {mobileOpen && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} />}
+      <aside className={`sidebar ${mobileOpen ? "sidebar-mobile-open" : ""}`}>
+        <div className="sidebar-brand-row"><Link href="/dashboard" className="sidebar-brand"><Brand compact /><span className="sidebar-brand-name">Flody</span></Link><button className="mobile-close icon-button" onClick={() => setMobileOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div>
+        <nav className="sidebar-nav" aria-label="القائمة الرئيسية">
+          {links.map(({ label, href, icon: Icon }) => {
+            const active = href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+            return <Link href={href} key={href} className={`nav-item ${active ? "nav-item-active" : ""}`} title={collapsed ? label : undefined}><Icon size={18} strokeWidth={active ? 2.1 : 1.8} /><span>{label}</span>{active && !collapsed && <i className="nav-active-dot" />}</Link>;
+          })}
+        </nav>
+        <div className="sidebar-bottom"><button onClick={handleLogout} className="nav-item logout-item" title={collapsed ? "تسجيل الخروج" : undefined}><LogOut size={18} /><span>تسجيل الخروج</span></button><div className="sidebar-profile"><span className="avatar avatar-sidebar">{userName.slice(0, 1) || "م"}</span>{!collapsed && <span className="profile-copy"><b>{userName}</b><small>موظف · البريد</small></span>}{!collapsed && <button className="profile-more" aria-label="خيارات الحساب"><ChevronDown size={16} /></button>}</div></div>
+      </aside>
+      <div className="app-content">
+        <header className="app-topbar">
+          <div className="topbar-start"><button className="icon-button menu-toggle" aria-label={mobileOpen ? "إغلاق القائمة" : "طي القائمة"} onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setMobileOpen((value) => !value); else setCollapsed((value) => !value); }}><Menu size={20} /></button><span className="topbar-divider" /><div className="breadcrumb"><Link href="/dashboard">مساحة العمل</Link><ChevronRight size={14} /><b>{currentTitle}</b></div></div>
+          <div className="topbar-end"><CurrentArabicDate className="today-label" /><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><button className="topbar-user"><span className="avatar avatar-top">{userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button></div>
+        </header>
+        <main className="app-main">{children}</main>
+      </div>
+    </div>
+  );
+}
