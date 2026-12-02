@@ -8,7 +8,6 @@ import {
   LogOut, Menu, Moon, Search, Settings2, Sun, X,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { CurrentArabicDate } from "@/components/current-arabic-date";
 import { useTheme } from "@/components/theme-provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -69,7 +68,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <div className="app-content">
         <header className="app-topbar">
           <div className="topbar-start"><button className="icon-button menu-toggle" aria-label={mobileOpen ? "إغلاق القائمة" : "طي القائمة"} onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setMobileOpen((value) => !value); else setCollapsed((value) => !value); }}><Menu size={20} /></button><span className="topbar-divider" /><div className="breadcrumb"><Link href="/dashboard">مساحة العمل</Link><ChevronRight size={14} /><b>{currentTitle}</b></div></div>
-          <div className="topbar-end"><CurrentArabicDate className="today-label" /><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><button className="topbar-user"><span className="avatar avatar-top">{userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button></div>
+          <div className="topbar-end"><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><button className="topbar-user"><span className="avatar avatar-top">{userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button></div>
         </header>
         <main className="app-main">{children}</main>
       </div>
