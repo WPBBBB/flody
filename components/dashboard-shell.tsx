@@ -108,7 +108,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             return <Link href={href} key={href} className={`nav-item ${active ? "nav-item-active" : ""}`} title={collapsed ? label : undefined}><Icon size={18} strokeWidth={active ? 2.1 : 1.8} /><span>{label}</span>{active && !collapsed && <i className="nav-active-dot" />}</Link>;
           })}
         </nav>
-        <div className="sidebar-bottom"><button onClick={handleLogout} className="nav-item logout-item" title={collapsed ? "تسجيل الخروج" : undefined}><LogOut size={18} /><span>تسجيل الخروج</span></button><div className="sidebar-profile"><span className="avatar avatar-sidebar">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span>{!collapsed && <span className="profile-copy"><b>{userName}</b><small>{roleLabels[userRole] ?? userRole}</small></span>}{!collapsed && <button className="profile-more" aria-label="خيارات الحساب"><ChevronDown size={16} /></button>}</div></div>
+        <div className="sidebar-bottom"><button onClick={handleLogout} className="nav-item logout-item" title={collapsed ? "تسجيل الخروج" : undefined}><LogOut size={18} /><span>تسجيل الخروج</span></button></div>
       </aside>
       <div className="app-content">
         <header className="app-topbar">
