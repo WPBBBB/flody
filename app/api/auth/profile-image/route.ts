@@ -39,3 +39,23 @@ export async function POST(request: Request) {
   if (signedError || !signed?.signedUrl) return NextResponse.json({ error: "تم حفظ الصورة، لكن تعذر إنشاء رابط معاينتها. أعد تحميل الصفحة." }, { status: 502 });
   return NextResponse.json({ profile_image_url: signed.signedUrl, updated_at: updatedAt });
 }
+
+export async function DELETE() {
+  const auth = await createSupabaseServerClient();
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ error: "يلزم تسجيل الدخول." }, { status: 401 });
+
+  const admin = createSupabaseAdminClient();
+  const { data: account, error: accountError } = await admin.from("users").select("is_active,profile_image_path").eq("id", user.id).maybeSingle();
+  if (accountError) return NextResponse.json({ error: "تعذر تحميل بيانات صورة الحساب." }, { status: 503 });
+  if (!account?.is_active) return NextResponse.json({ error: "الحساب غير نشط أو لا يملك ملف مستخدم." }, { status: 403 });
+
+  const updatedAt = new Date().toISOString();
+  const { error: updateError } = await admin.from("users").update({ profile_image_path: null, updated_at: updatedAt }).eq("id", user.id);
+  if (updateError) return NextResponse.json({ error: `تعذر إزالة صورة الحساب: ${updateError.message}` }, { status: 500 });
+  if (account.profile_image_path) {
+    const { error: removeError } = await admin.storage.from(bucketName).remove([account.profile_image_path]);
+    if (removeError) console.error("Could not remove old profile image:", removeError);
+  }
+  return NextResponse.json({ profile_image_url: null, updated_at: updatedAt });
+}

@@ -388,6 +388,10 @@ html body .account-large-avatar { width: 120px; height: 120px; color: var(--mute
 html body .account-image-actions { display: grid; justify-items: start; gap: 9px; }
 html body .account-image-actions .button { min-width: 130px; min-height: 35px; justify-content: center; gap: 6px; }
 html body .account-image-actions small { color: var(--muted); }
+html body .account-image-actions .account-confirm-image { background: #173f70; border-color: #173f70; }
+html body .account-image-actions .account-confirm-image:hover { background: #12345d; }
+html body .account-image-actions .account-remove-image { color: #a94848; border-color: color-mix(in srgb, #a94848 40%, var(--line)); }
+html body .account-image-actions .account-remove-image:hover { background: color-mix(in srgb, #a94848 8%, var(--surface)); }
 html body .account-details { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html body .account-details > div { min-width: 0; padding: 13px 8px; display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
 html body .account-details dt { color: var(--muted); }
