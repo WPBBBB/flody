@@ -7,9 +7,9 @@ export async function GET() {
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "يلزم تسجيل الدخول." }, { status: 401 });
   const admin = createSupabaseAdminClient();
-  const { data, error } = await admin.from("users").select("full_name,username,phone,role,is_active,created_at,updated_at,profile_image_path").eq("id", user.id).maybeSingle();
+  const { data, error } = await admin.from("users").select("id,full_name,username,phone,role,is_active,created_at,updated_at,profile_image_path").eq("id", user.id).maybeSingle();
   if (error) {
-    const legacy = await admin.from("users").select("full_name,username,phone,role,is_active,created_at,updated_at").eq("id", user.id).maybeSingle();
+    const legacy = await admin.from("users").select("id,full_name,username,phone,role,is_active,created_at,updated_at").eq("id", user.id).maybeSingle();
     if (legacy.error || !legacy.data || !legacy.data.is_active) return NextResponse.json({ error: "الحساب غير نشط أو لا يملك ملف مستخدم." }, { status: 403 });
     return NextResponse.json({ user: { ...legacy.data, profile_image_url: null } });
   }

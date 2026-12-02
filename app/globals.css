@@ -403,6 +403,35 @@ html body .account-image-preview > .icon-button { position: absolute; top: 14px;
   html body .account-large-avatar { width: 88px; height: 88px; }
   html body .account-details { grid-template-columns: minmax(0, 1fr); }
 }
+html body .account-switch-button { width: 100%; min-height: 37px; margin-top: 8px; justify-content: center; color: #fff; background: #173f70; border: 1px solid #173f70; }
+html body .account-switch-button:hover { color: #fff; background: #12345d; }
+html body .account-switcher-overlay { position: fixed; z-index: 180; inset: 0; padding: 18px; display: grid; place-items: center; background: rgba(12,18,26,.48); backdrop-filter: blur(3px); }
+html body .account-switcher-modal { width: min(480px, 100%); max-height: min(86vh, 680px); overflow: auto; padding: 18px; }
+html body .account-switcher-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+html body .account-switcher-header h2 { margin: 0; color: var(--text-strong); }
+html body .account-switcher-header p { margin: 5px 0 0; color: var(--muted); }
+html body .account-switcher-list { display: grid; gap: 7px; padding-block: 13px; }
+html body .account-switcher-item { width: 100%; min-width: 0; padding: 9px; display: flex; align-items: center; gap: 10px; color: var(--text); text-align: right; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+html body .account-switcher-item:hover, html body .account-switcher-item-selected { border-color: #547da9; background: var(--surface-soft); }
+html body .account-switcher-item[aria-current="true"] { cursor: default; }
+html body .account-switcher-avatar { width: 38px; height: 38px; }
+html body .account-switcher-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
+html body .account-switcher-copy b, html body .account-switcher-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .account-switcher-copy b { color: var(--text-strong); }
+html body .account-switcher-copy small { color: var(--muted); }
+html body .account-switcher-state { flex: 0 0 auto; color: var(--muted); }
+html body .account-switcher-auth { padding-top: 12px; display: grid; gap: 8px; border-top: 1px solid var(--line); }
+html body .account-switcher-auth > p { margin: 0 0 3px; color: var(--muted); }
+html body .account-switcher-auth > label { color: var(--text); }
+html body .account-switcher-auth .input-wrap { min-height: 39px; }
+html body .account-switcher-auth > .button { min-height: 36px; justify-content: center; gap: 6px; }
+html body .account-switcher-footer { margin-top: 12px; padding-top: 12px; display: grid; gap: 9px; border-top: 1px solid var(--line); }
+html body .account-switcher-footer p { margin: 0; color: var(--muted); line-height: 1.7; }
+html body .account-add-button { min-height: 36px; justify-content: center; gap: 6px; }
+@media (max-width: 600px) {
+  html body .account-switcher-overlay { padding: 10px; }
+  html body .account-switcher-modal { padding: 14px; }
+}
 @media (max-width: 600px) {
   html body .case-edit-modal, html body .case-action-modal { padding: 14px; }
   html body .case-edit-modal .users-form-grid { grid-template-columns: minmax(0, 1fr); }

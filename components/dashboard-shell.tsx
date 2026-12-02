@@ -10,6 +10,8 @@ import {
 import { Brand } from "@/components/brand";
 import { useTheme } from "@/components/theme-provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { DeviceAccount, rememberDeviceAccount } from "@/lib/account-switcher";
+import { AccountSwitcher } from "@/components/account-switcher";
 
 const links = [
   { label: "الرئيسية", href: "/dashboard", icon: LayoutDashboard },
@@ -34,6 +36,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [userRole, setUserRole] = useState("data_entry");
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const [accountCardOpen, setAccountCardOpen] = useState(false);
+  const [accountSwitcherOpen, setAccountSwitcherOpen] = useState(false);
+  const [currentAccount, setCurrentAccount] = useState<DeviceAccount | null>(null);
   const [ready, setReady] = useState(false);
   const accountCardRef = useRef<HTMLDivElement>(null);
 
@@ -43,9 +47,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       const result = await response.json();
       if (!response.ok) throw new Error("unauthenticated");
       if (active) {
-        setUserName(result.user.full_name || "مستخدم النظام");
-        setUserRole(result.user.role || "data_entry");
+        const account: DeviceAccount = { id: result.user.id, full_name: result.user.full_name || "مستخدم النظام", username: result.user.username, role: result.user.role || "data_entry" };
+        setUserName(account.full_name);
+        setUserRole(account.role);
         setProfileImageUrl(result.user.profile_image_url || null);
+        if (account.id && account.username) { rememberDeviceAccount(account); setCurrentAccount(account); }
       }
     }).then(() => { if (active) setReady(true); }).catch(() => { router.replace("/login"); });
     return () => { active = false; };
@@ -83,6 +89,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     window.sessionStorage.setItem("flody-settings-tab", "account");
     router.push("/dashboard/settings");
   }
+  function openAccountSwitcher() {
+    setAccountCardOpen(false);
+    setAccountSwitcherOpen(true);
+  }
   const currentTitle = titleByPath[pathname] ?? "البريد";
 
   if (!ready) return <div className="app-skeleton-screen" aria-label="جارٍ تحميل مساحة العمل"><aside className="app-skeleton-sidebar"><span className="skeleton-line skeleton-line-wide" />{Array.from({ length: 7 }, (_, index) => <span className="skeleton-line skeleton-line-wide" key={index} />)}<span className="skeleton-line" /></aside><main className="app-skeleton-main"><header><span className="skeleton-line" /><span className="skeleton-circle" /></header><div className="app-skeleton-stats">{Array.from({ length: 4 }, (_, index) => <span className="skeleton-card" key={index} />)}</div><span className="skeleton-card app-skeleton-panel" /><span className="skeleton-card app-skeleton-panel" /></main></div>;
@@ -103,10 +113,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <div className="app-content">
         <header className="app-topbar">
           <div className="topbar-start"><button className="icon-button menu-toggle" aria-label={mobileOpen ? "إغلاق القائمة" : "طي القائمة"} onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setMobileOpen((value) => !value); else setCollapsed((value) => !value); }}><Menu size={20} /></button><span className="topbar-divider" /><div className="breadcrumb"><Link href="/dashboard">مساحة العمل</Link><ChevronRight size={14} /><b>{currentTitle}</b></div></div>
-          <div className="topbar-end"><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><div className="account-card-anchor" ref={accountCardRef}><button className="topbar-user" type="button" aria-haspopup="dialog" aria-expanded={accountCardOpen} onClick={() => setAccountCardOpen((open) => !open)}><span className="avatar avatar-top">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button>{accountCardOpen && <section className="account-popover" role="dialog" aria-label="الحساب"><div className="account-popover-profile"><span className="avatar account-popover-avatar">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><div className="account-popover-name"><b>{userName}</b></div></div><small className="account-popover-role">{roleLabels[userRole] ?? userRole}</small><button type="button" className="button button-primary account-manage-button" onClick={manageAccount}>إدارة الحساب</button></section>}</div></div>
+          <div className="topbar-end"><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><div className="account-card-anchor" ref={accountCardRef}><button className="topbar-user" type="button" aria-haspopup="dialog" aria-expanded={accountCardOpen} onClick={() => setAccountCardOpen((open) => !open)}><span className="avatar avatar-top">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button>{accountCardOpen && <section className="account-popover" role="dialog" aria-label="الحساب"><div className="account-popover-profile"><span className="avatar account-popover-avatar">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><div className="account-popover-name"><b>{userName}</b></div></div><small className="account-popover-role">{roleLabels[userRole] ?? userRole}</small><button type="button" className="button button-primary account-manage-button" onClick={manageAccount}>إدارة الحساب</button><button type="button" className="button account-switch-button" onClick={openAccountSwitcher}>تبديل الحساب</button></section>}</div></div>
         </header>
         <main className="app-main">{children}</main>
       </div>
+      {accountSwitcherOpen && currentAccount && <AccountSwitcher currentAccount={currentAccount} onClose={() => setAccountSwitcherOpen(false)} />}
     </div>
   );
 }
