@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -22,6 +22,7 @@ const links = [
 ];
 
 const titleByPath: Record<string, string> = Object.fromEntries(links.map((item) => [item.href, item.label]));
+const roleLabels: Record<string, string> = { admin: "مدير النظام", office_manager: "مدير مكتب", data_entry: "مدخل بيانات", follower: "متابع" };
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -30,24 +31,58 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userName, setUserName] = useState("مستخدم النظام");
+  const [userRole, setUserRole] = useState("data_entry");
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [accountCardOpen, setAccountCardOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const accountCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" }).then(async (response) => {
       const result = await response.json();
       if (!response.ok) throw new Error("unauthenticated");
-      if (active) setUserName(result.user.full_name || "مستخدم النظام");
+      if (active) {
+        setUserName(result.user.full_name || "مستخدم النظام");
+        setUserRole(result.user.role || "data_entry");
+        setProfileImageUrl(result.user.profile_image_url || null);
+      }
     }).then(() => { if (active) setReady(true); }).catch(() => { router.replace("/login"); });
     return () => { active = false; };
   }, [router]);
 
   useEffect(() => setMobileOpen(false), [pathname]);
 
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      if (accountCardRef.current && !accountCardRef.current.contains(event.target as Node)) setAccountCardOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) { if (event.key === "Escape") setAccountCardOpen(false); }
+    function syncProfile(event: Event) {
+      const detail = (event as CustomEvent<{ profile_image_url?: string | null; full_name?: string }>).detail;
+      if (detail?.profile_image_url !== undefined) setProfileImageUrl(detail.profile_image_url);
+      if (detail?.full_name) setUserName(detail.full_name);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("flody-profile-updated", syncProfile);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("flody-profile-updated", syncProfile);
+    };
+  }, []);
+
   const handleLogout = async () => {
     try { await createSupabaseBrowserClient().auth.signOut(); } catch { await fetch("/api/auth/sign-out", { method: "POST" }); }
     router.push("/login");
   };
+  function manageAccount() {
+    setAccountCardOpen(false);
+    if (pathname === "/dashboard/settings") return;
+    window.sessionStorage.setItem("flody-settings-tab", "account");
+    router.push("/dashboard/settings");
+  }
   const currentTitle = titleByPath[pathname] ?? "البريد";
 
   if (!ready) return <div className="app-skeleton-screen" aria-label="جارٍ تحميل مساحة العمل"><aside className="app-skeleton-sidebar"><span className="skeleton-line skeleton-line-wide" />{Array.from({ length: 7 }, (_, index) => <span className="skeleton-line skeleton-line-wide" key={index} />)}<span className="skeleton-line" /></aside><main className="app-skeleton-main"><header><span className="skeleton-line" /><span className="skeleton-circle" /></header><div className="app-skeleton-stats">{Array.from({ length: 4 }, (_, index) => <span className="skeleton-card" key={index} />)}</div><span className="skeleton-card app-skeleton-panel" /><span className="skeleton-card app-skeleton-panel" /></main></div>;
@@ -63,12 +98,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             return <Link href={href} key={href} className={`nav-item ${active ? "nav-item-active" : ""}`} title={collapsed ? label : undefined}><Icon size={18} strokeWidth={active ? 2.1 : 1.8} /><span>{label}</span>{active && !collapsed && <i className="nav-active-dot" />}</Link>;
           })}
         </nav>
-        <div className="sidebar-bottom"><button onClick={handleLogout} className="nav-item logout-item" title={collapsed ? "تسجيل الخروج" : undefined}><LogOut size={18} /><span>تسجيل الخروج</span></button><div className="sidebar-profile"><span className="avatar avatar-sidebar">{userName.slice(0, 1) || "م"}</span>{!collapsed && <span className="profile-copy"><b>{userName}</b><small>موظف · البريد</small></span>}{!collapsed && <button className="profile-more" aria-label="خيارات الحساب"><ChevronDown size={16} /></button>}</div></div>
+        <div className="sidebar-bottom"><button onClick={handleLogout} className="nav-item logout-item" title={collapsed ? "تسجيل الخروج" : undefined}><LogOut size={18} /><span>تسجيل الخروج</span></button><div className="sidebar-profile"><span className="avatar avatar-sidebar">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span>{!collapsed && <span className="profile-copy"><b>{userName}</b><small>{roleLabels[userRole] ?? userRole}</small></span>}{!collapsed && <button className="profile-more" aria-label="خيارات الحساب"><ChevronDown size={16} /></button>}</div></div>
       </aside>
       <div className="app-content">
         <header className="app-topbar">
           <div className="topbar-start"><button className="icon-button menu-toggle" aria-label={mobileOpen ? "إغلاق القائمة" : "طي القائمة"} onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setMobileOpen((value) => !value); else setCollapsed((value) => !value); }}><Menu size={20} /></button><span className="topbar-divider" /><div className="breadcrumb"><Link href="/dashboard">مساحة العمل</Link><ChevronRight size={14} /><b>{currentTitle}</b></div></div>
-          <div className="topbar-end"><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><button className="topbar-user"><span className="avatar avatar-top">{userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button></div>
+          <div className="topbar-end"><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><div className="account-card-anchor" ref={accountCardRef}><button className="topbar-user" type="button" aria-haspopup="dialog" aria-expanded={accountCardOpen} onClick={() => setAccountCardOpen((open) => !open)}><span className="avatar avatar-top">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button>{accountCardOpen && <section className="account-popover" role="dialog" aria-label="الحساب"><div className="account-popover-profile"><span className="avatar account-popover-avatar">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><div className="account-popover-name"><b>{userName}</b></div></div><small className="account-popover-role">{roleLabels[userRole] ?? userRole}</small><button type="button" className="button button-primary account-manage-button" onClick={manageAccount}>إدارة الحساب</button></section>}</div></div>
         </header>
         <main className="app-main">{children}</main>
       </div>

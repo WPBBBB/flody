@@ -13,6 +13,7 @@ type ProfileRow = {
   phone: string | null;
   role: AccountRole;
   office_name: string | null;
+  profile_image_path?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

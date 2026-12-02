@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Download, FilePlus2, Filter, Paperclip, Search, Send, Trash2 } from "lucide-react";
@@ -8,6 +8,7 @@ import { toEnglishDigits } from "@/lib/number-format";
 import { uploadCaseFiles } from "@/lib/supabase/case-uploads";
 import { UsersManagement } from "@/components/users-management";
 import { InboxPage } from "@/components/inbox-page";
+import { AccountManagement } from "@/components/account-management";
 
 const mail = [
   { code: "و/0876", title: "تأكيد استلام كتاب رسمي", from: "مكتب المدير", date: "1 كانون الأول 2026", status: "مكتمل", tone: "green" },
@@ -29,7 +30,7 @@ const settingsTabs = [
   { id: "appearance", label: "المظهر" },
   { id: "users", label: "المستخدمين" },
   { id: "backup", label: "النسخ الاحتياطي" },
-  { id: "account", label: "إعدادات الحساب" },
+  { id: "account", label: "إدارة الحساب" },
 ];
 
 type CaseFileDraft = { key: string; file: File };
@@ -48,6 +49,14 @@ export default function SectionPage() {
   const [activeSettingsTab, setActiveSettingsTab] = useState("appearance");
   const sectionData = sections[section] ?? { title: "البريد", description: "إدارة ومتابعة المراسلات الرسمية." };
   const filtered = useMemo(() => mail.filter((item) => `${item.code} ${item.title} ${item.from} ${item.status}`.includes(query.trim())), [query]);
+
+  useEffect(() => {
+    if (section !== "settings") return;
+    if (window.sessionStorage.getItem("flody-settings-tab") === "account") {
+      window.sessionStorage.removeItem("flody-settings-tab");
+      setActiveSettingsTab("account");
+    }
+  }, [section]);
 
   if (section === "create") {
     async function submitBook(event: FormEvent<HTMLFormElement>) {
@@ -94,7 +103,7 @@ export default function SectionPage() {
     </form></div>;
   }
 
-  if (section === "settings") return <div className="section-page settings-page"><div className="settings-tabs" role="tablist" aria-label="إعدادات النظام">{settingsTabs.map((tab) => <button key={tab.id} id={`settings-tab-${tab.id}`} className={`settings-tab ${activeSettingsTab === tab.id ? "settings-tab-active" : ""}`} type="button" role="tab" aria-selected={activeSettingsTab === tab.id} aria-controls="settings-tab-panel" onClick={() => setActiveSettingsTab(tab.id)}>{tab.label}</button>)}</div><div id="settings-tab-panel" className="settings-tab-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeSettingsTab}`} data-active-tab={activeSettingsTab}>{activeSettingsTab === "users" && <UsersManagement />}</div></div>;
+  if (section === "settings") return <div className="section-page settings-page"><div className="settings-tabs" role="tablist" aria-label="إعدادات النظام">{settingsTabs.map((tab) => <button key={tab.id} id={`settings-tab-${tab.id}`} className={`settings-tab ${activeSettingsTab === tab.id ? "settings-tab-active" : ""}`} type="button" role="tab" aria-selected={activeSettingsTab === tab.id} aria-controls="settings-tab-panel" onClick={() => setActiveSettingsTab(tab.id)}>{tab.label}</button>)}</div><div id="settings-tab-panel" className="settings-tab-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeSettingsTab}`} data-active-tab={activeSettingsTab}>{activeSettingsTab === "users" && <UsersManagement />}{activeSettingsTab === "account" && <AccountManagement />}</div></div>;
 
   if (section === "inbox") return <InboxPage />;
 

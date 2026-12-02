@@ -28,6 +28,7 @@ create table public.users (
   phone text unique,
   role public.account_role not null default 'data_entry',
   office_name text,
+  profile_image_path text,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

@@ -370,6 +370,39 @@ html body .case-edit-add-files { position: relative; min-height: 32px; gap: 5px;
 html body .case-edit-add-files input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 html body .case-edit-empty { margin: 8px 0 0; color: var(--muted); }
 html body .case-edit-books .case-book-row .case-edit-attachments { margin-top: 10px; }
+html body .avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; }
+html body .account-card-anchor { position: relative; }
+html body .account-popover { position: absolute; z-index: 40; top: calc(100% + 12px); left: 0; width: min(290px, calc(100vw - 28px)); padding: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 44px rgba(0,0,0,.14); }
+html body .account-popover-profile { display: flex; align-items: center; gap: 12px; }
+html body .account-popover-avatar { width: 48px; height: 48px; font-size: 16px; }
+html body .account-popover-name { min-width: 0; }
+html body .account-popover-name b { display: block; overflow: hidden; color: var(--text-strong); text-overflow: ellipsis; white-space: nowrap; }
+html body .account-popover-role { display: block; margin: 9px 0 13px; color: var(--muted); }
+html body .account-manage-button { width: 100%; min-height: 36px; justify-content: center; }
+html body .account-management { max-width: 760px; padding: 20px; }
+html body .account-management-heading { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+html body .account-management-heading h2 { margin: 0; color: var(--text-strong); }
+html body .account-management-heading p { margin: 5px 0 0; color: var(--muted); }
+html body .account-image-section { padding: 20px 0; display: flex; align-items: center; gap: 22px; border-bottom: 1px solid var(--line); }
+html body .account-large-avatar { width: 120px; height: 120px; color: var(--muted); background: var(--surface-soft); border-color: var(--line); overflow: hidden; }
+html body .account-image-actions { display: grid; justify-items: start; gap: 9px; }
+html body .account-image-actions .button { min-width: 130px; min-height: 35px; justify-content: center; gap: 6px; }
+html body .account-image-actions small { color: var(--muted); }
+html body .account-details { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html body .account-details > div { min-width: 0; padding: 13px 8px; display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
+html body .account-details dt { color: var(--muted); }
+html body .account-details dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+html body .account-loading { min-height: 220px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: var(--muted); }
+html body .account-loading .skeleton-card { width: min(100%, 420px); height: 110px; }
+html body .account-image-preview { position: fixed; z-index: 150; inset: 0; padding: 50px 20px 20px; display: grid; place-items: center; background: rgba(0,0,0,.84); }
+html body .account-image-preview > img { max-width: min(90vw, 1000px); max-height: 85vh; object-fit: contain; }
+html body .account-image-preview > .icon-button { position: absolute; top: 14px; right: 16px; color: white; font-size: 22px; }
+@media (max-width: 600px) {
+  html body .account-management { padding: 15px; }
+  html body .account-image-section { align-items: flex-start; gap: 14px; }
+  html body .account-large-avatar { width: 88px; height: 88px; }
+  html body .account-details { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 600px) {
   html body .case-edit-modal, html body .case-action-modal { padding: 14px; }
   html body .case-edit-modal .users-form-grid { grid-template-columns: minmax(0, 1fr); }
