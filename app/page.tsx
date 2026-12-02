@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowLeft, ArrowUpLeft, Check, FileCheck2, Inbox, Menu, Moon, Sun } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { CurrentArabicDate } from "@/components/current-arabic-date";
@@ -50,7 +49,6 @@ export default function WelcomePage() {
         </div>
       </section>
 
-      <footer className="welcome-footer page-container"><div className="authority-footer-logo"><Image src="/brand/hashed.webp" alt="شعار هيئة الحشد الشعبي" width={52} height={49} /><span>© 2027 هيئة الحشد الشعبي</span></div></footer>
     </main>
   );
 }

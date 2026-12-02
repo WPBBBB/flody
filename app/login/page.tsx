@@ -2,7 +2,6 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Moon, Sun, UserRound } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { useTheme } from "@/components/theme-provider";
@@ -61,7 +60,6 @@ export default function LoginPage() {
           <Link href="/" className="back-home">العودة إلى الصفحة الرئيسية</Link>
         </div>
       </section>
-      <footer className="welcome-footer page-container"><div className="authority-footer-logo"><Image src="/brand/hashed.webp" alt="شعار هيئة الحشد الشعبي" width={52} height={49} /><span>© 2027 هيئة الحشد الشعبي</span></div></footer>
     </main>
   );
 }
