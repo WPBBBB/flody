@@ -12,7 +12,7 @@ const recentMail = [
 export default function DashboardPage() {
   return (
     <div className="dashboard-page">
-      <section className="dashboard-welcome"><div><div className="eyebrow dashboard-eyebrow"><span className="eyebrow-dot" /> <CurrentArabicDate /></div><h1>مرحباً بك، <span>أهلاً بك</span></h1><p>إليك ملخص حركة البريد في هيئة الحشد الشعبي.</p></div><Link href="/dashboard/create" className="button button-primary"><FilePlus2 size={17} /> إنشاء كتاب جديد</Link></section>
+      <section className="dashboard-welcome"><div><div className="eyebrow dashboard-eyebrow"><span className="eyebrow-dot" /> <CurrentArabicDate /></div><h1>مرحباً بك، <span>أهلاً بك</span></h1><p>إليك ملخص حركة البريد في النظام.</p></div><Link href="/dashboard/create" className="button button-primary"><FilePlus2 size={17} /> إنشاء كتاب جديد</Link></section>
       <section className="stats-grid" aria-label="ملخص البريد">
         <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-green"><Inbox size={19} /></span><span className="stat-change"><TrendingUp size={13} /> 12٪</span></div><div className="stat-number">248</div><div className="stat-label">إجمالي البريد الوارد <span>هذا الشهر</span></div><div className="stat-bottom"><span>مقارنة بالشهر الماضي</span><b>+ 26 كتاب</b></div></article>
         <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-blue"><Send size={19} /></span><span className="stat-change"><TrendingUp size={13} /> 8٪</span></div><div className="stat-number">186</div><div className="stat-label">إجمالي البريد الصادر <span>هذا الشهر</span></div><div className="stat-bottom"><span>مقارنة بالشهر الماضي</span><b>+ 14 كتاب</b></div></article>

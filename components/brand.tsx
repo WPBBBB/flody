@@ -7,7 +7,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
     ) : (
       <div className="brand">
         <Image className="brand-logo" src="/brand/flody-logo.svg" alt="Flody" width={116} height={58} unoptimized priority />
-        <span className="brand-copy"><strong>البريد الحكومي</strong><small>هيئة الحشد الشعبي</small></span>
+        <span className="brand-copy"><strong>البريد الحكومي</strong><small>إدارة المراسلات</small></span>
       </div>
     )
   );

@@ -7,16 +7,16 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "البريد الحكومي | هيئة الحشد الشعبي",
-  description: "منصة إدارة ومتابعة البريد الصادر والوارد في هيئة الحشد الشعبي.",
-  applicationName: "البريد الحكومي",
+  title: "Flody | البريد الحكومي",
+  description: "منصة Flody لإدارة ومتابعة البريد الصادر والوارد.",
+  applicationName: "Flody",
   icons: {
     icon: "/brand/flody.png",
     apple: "/brand/flody.png",
   },
   openGraph: {
-    title: "البريد الحكومي | هيئة الحشد الشعبي",
-    description: "منصة إدارة ومتابعة البريد الصادر والوارد في هيئة الحشد الشعبي.",
+    title: "Flody | البريد الحكومي",
+    description: "منصة Flody لإدارة ومتابعة البريد الصادر والوارد.",
     images: [{ url: "/brand/flodyFlag.png", width: 1760, height: 880, alt: "شعار Flody" }],
   },
 };
