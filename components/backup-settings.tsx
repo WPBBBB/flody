@@ -126,7 +126,7 @@ export function BackupSettings() {
   }
 
   return <section className="backup-settings">
-    <header className="backup-settings-heading"><div><h2>النسخ الاحتياطي</h2><p>إنشاء نسخ مشفرة من بيانات النظام ومرفقاته واستعادتها.</p></div></header>
+    <header className="backup-settings-heading"><div><h2>النسخ الاحتياطي</h2></div></header>
     <div className="panel backup-actions"><button className="button button-primary" type="button" onClick={() => { setError(""); setProgress(null); setModal("backup"); }}><HardDriveDownload size={16} /> نسخ احتياطي</button><button className="button button-outline" type="button" onClick={() => { setError(""); setProgress(null); setSelected(null); setModal("restore"); void loadBackups(); }}><ArchiveRestore size={16} /> استعادة النسخ الاحتياطي</button></div>
     <section className="panel backup-auto-panel"><div className="backup-auto-icon"><CalendarClock size={20} /></div><div className="backup-auto-copy"><h3>النسخ الاحتياطي التلقائي</h3><p>إنشاء نسخة كل يوم عند الساعة 00:00 بتوقيت بغداد.</p></div><label className={`backup-switch ${automatic ? "backup-switch-on" : ""}`}><input type="checkbox" checked={automatic} disabled={settingsLoading || toggleLoading} onChange={toggleAutomatic} aria-label="تشغيل النسخ الاحتياطي التلقائي" /><span /><b>{settingsLoading ? "جارٍ التحميل" : automatic ? "مفعّل" : "متوقف"}</b></label></section>
     {error && <p className="users-feedback users-error" role="alert">{error}</p>}{message && <p className="users-feedback users-success" role="status">{message}</p>}
