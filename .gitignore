@@ -4,6 +4,7 @@ out/
 build/
 coverage/
 .vercel/
+supabase/.temp/
 .env*
 !.env.example
 *.tsbuildinfo

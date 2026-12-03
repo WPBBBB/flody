@@ -66,23 +66,26 @@ create table public.correspondence_events (
 create table public.mail_cases (
   id uuid primary key default gen_random_uuid(),
   case_number text not null unique,
-  case_type text not null check (case_type in ('incoming_outgoing')),
-  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'in_progress', 'completed')),
+  case_type text not null check (case_type in ('incoming_outgoing', 'citizen_request', 'employee_request')),
+  status text not null default 'pending' check (status in ('pending', 'postponed', 'approved', 'rejected', 'in_progress', 'completed')),
   requester_name text not null,
   requester_phone text not null,
+  subject text not null default '',
+  request_summary text not null default '',
   request_details text not null default '',
-  incoming_number text not null,
-  incoming_date date not null,
-  outgoing_number text not null,
-  outgoing_date date not null,
-  attachment_path text not null,
-  attachment_name text not null,
-  attachment_mime_type text not null,
-  attachment_size bigint not null check (attachment_size > 0),
-  outgoing_attachment_path text not null,
-  outgoing_attachment_name text not null,
-  outgoing_attachment_mime_type text not null,
-  outgoing_attachment_size bigint not null check (outgoing_attachment_size > 0),
+  concerned_entity text not null default '',
+  incoming_number text,
+  incoming_date date,
+  outgoing_number text,
+  outgoing_date date,
+  attachment_path text,
+  attachment_name text,
+  attachment_mime_type text,
+  attachment_size bigint check (attachment_size > 0),
+  outgoing_attachment_path text,
+  outgoing_attachment_name text,
+  outgoing_attachment_mime_type text,
+  outgoing_attachment_size bigint check (outgoing_attachment_size > 0),
   request_attachments jsonb not null default '[]'::jsonb,
   incoming_books jsonb not null default '[]'::jsonb,
   outgoing_books jsonb not null default '[]'::jsonb,
@@ -102,16 +105,59 @@ create table public.mail_case_attachments (
   created_at timestamptz not null default now()
 );
 
+create table public.mail_case_events (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null references public.mail_cases(id) on delete cascade,
+  event_type text not null check (event_type in ('created', 'status_changed', 'data_updated', 'note')),
+  previous_status text check (previous_status in ('pending', 'postponed', 'approved', 'rejected', 'in_progress', 'completed')),
+  new_status text check (new_status in ('pending', 'postponed', 'approved', 'rejected', 'in_progress', 'completed')),
+  note text,
+  actor_id uuid references auth.users(id) on delete set null,
+  actor_name text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table public.citizen_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  full_name text not null,
+  phone text not null unique,
+  governorate text not null,
+  district text not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.citizen_auth_challenges (
+  id uuid primary key default gen_random_uuid(),
+  phone text not null,
+  action text not null check (action in ('login', 'signup')),
+  user_id uuid references auth.users (id) on delete cascade,
+  signup_data jsonb,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  attempts integer not null default 0 check (attempts between 0 and 5),
+  verified_at timestamptz,
+  processing_at timestamptz,
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+  check ((action = 'login' and user_id is not null) or (action = 'signup' and signup_data is not null))
+);
+
 create index correspondence_direction_status_idx on public.correspondence (direction, status);
 create index correspondence_created_at_idx on public.correspondence (created_at desc);
 create index correspondence_assigned_to_idx on public.correspondence (assigned_to);
 create index correspondence_events_parent_idx on public.correspondence_events (correspondence_id, created_at desc);
 create index mail_cases_created_at_idx on public.mail_cases (created_at desc);
+create index mail_cases_citizen_created_idx on public.mail_cases (created_by, created_at desc) where case_type = 'citizen_request';
+create index citizen_profiles_phone_idx on public.citizen_profiles (phone);
+create index citizen_auth_challenges_phone_created_idx on public.citizen_auth_challenges (phone, created_at desc);
 create index mail_cases_status_idx on public.mail_cases (status);
 create index mail_cases_requester_name_trgm_idx on public.mail_cases using gin (requester_name gin_trgm_ops);
 create index mail_cases_requester_phone_trgm_idx on public.mail_cases using gin (requester_phone gin_trgm_ops);
 create index mail_cases_case_number_trgm_idx on public.mail_cases using gin (case_number gin_trgm_ops);
 create index mail_case_attachments_case_category_idx on public.mail_case_attachments (case_id, category, created_at, id);
+create index mail_case_events_case_created_idx on public.mail_case_events (case_id, created_at, id);
 create index users_full_name_trgm_idx on public.users using gin (full_name gin_trgm_ops);
 create index users_username_trgm_idx on public.users using gin (username gin_trgm_ops);
 create index users_phone_trgm_idx on public.users using gin (phone gin_trgm_ops);
@@ -133,12 +179,45 @@ as $$
   );
 $$;
 
+create or replace function public.can_receive_mail_case_updates()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.users
+    where id = (select auth.uid()) and is_active = true
+  );
+$$;
+revoke all on function public.can_receive_mail_case_updates() from public;
+
 alter table public.profiles enable row level security;
 alter table public.users enable row level security;
 alter table public.correspondence enable row level security;
 alter table public.correspondence_events enable row level security;
 alter table public.mail_cases enable row level security;
 alter table public.mail_case_attachments enable row level security;
+alter table public.mail_case_events enable row level security;
+alter table public.citizen_profiles enable row level security;
+alter table public.citizen_auth_challenges enable row level security;
+alter table public.mail_cases replica identity full;
+revoke all on public.mail_case_events from anon, authenticated;
+grant all on public.mail_case_events to service_role;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'mail_cases'
+    ) then
+    alter publication supabase_realtime add table public.mail_cases;
+  end if;
+end $$;
 
 insert into storage.buckets (id, name, public, allowed_mime_types, file_size_limit)
 values ('mail-case-attachments', 'mail-case-attachments', false, null, null)
@@ -162,6 +241,12 @@ create policy "Admins can manage users"
 on public.users for all to authenticated
 using ((select public.is_mail_admin()))
 with check ((select public.is_mail_admin()));
+
+grant execute on function public.can_receive_mail_case_updates() to authenticated;
+grant select on public.mail_cases to authenticated;
+create policy "Active employees can receive mail case updates"
+on public.mail_cases for select to authenticated
+using ((select public.can_receive_mail_case_updates()));
 
 create policy "Users can read assigned or created correspondence"
 on public.correspondence for select to authenticated

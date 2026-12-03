@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Moon, Sun, UserRound } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -16,6 +16,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.get("password-reset") === "success") {
+      setMessage("تم تغيير كلمة المرور. سجل الدخول باستخدام كلمة المرور الجديدة.");
+      window.history.replaceState(null, "", "/login");
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +59,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="login-form">
             <label htmlFor="identifier">اسم المستخدم أو رقم الهاتف</label>
             <div className="input-wrap"><UserRound size={18} /><input id="identifier" value={identifier} onChange={(e) => setIdentifier(toEnglishDigits(e.target.value))} placeholder="أدخل اسم المستخدم أو رقم الهاتف" autoComplete="username" /></div>
-            <div className="password-label"><label htmlFor="password">كلمة المرور</label><button type="button" className="forgot-link" onClick={() => setMessage("استعادة كلمة المرور عبر واتساب ستكون متاحة في مرحلة لاحقة.")}>نسيت كلمة المرور؟</button></div>
+            <div className="password-label"><label htmlFor="password">كلمة المرور</label><Link href="/forgot-password" className="forgot-link">نسيت كلمة المرور؟</Link></div>
             <div className="input-wrap"><LockKeyhole size={18} /><input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" autoComplete="current-password" /><button type="button" className="field-action" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
             {message && <p className="form-message" role="status">{message}</p>}
             <button type="submit" className="button button-primary login-submit" disabled={submitting}>{submitting && <span className="loading-spinner" />} {submitting ? "جارٍ تسجيل الدخول..." : <>تسجيل الدخول <ArrowRight size={17} /></>}</button>

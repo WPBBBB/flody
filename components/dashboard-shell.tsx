@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Archive, BarChart3, Bell, ChevronDown, ChevronRight, FilePlus2, FileText, LayoutDashboard,
+  Archive, BarChart3, Bell, ChevronDown, ChevronRight, ClipboardList, FilePlus2, FileText, LayoutDashboard,
   LogOut, Menu, Moon, Search, Settings2, Sun, X,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -18,12 +18,14 @@ const links = [
   { label: "إنشاء حالة", href: "/dashboard/create", icon: FilePlus2 },
   { label: "البريد الوارد", href: "/dashboard/inbox", icon: Archive },
   { label: "بريد المكتب", href: "/dashboard/office-mail", icon: FileText },
+  { label: "بريد المتابعة", href: "/dashboard/follow-up", icon: ClipboardList },
   { label: "التقارير", href: "/dashboard/reports", icon: BarChart3 },
   { label: "استعلام", href: "/dashboard/search", icon: Search },
   { label: "الإعدادات", href: "/dashboard/settings", icon: Settings2 },
 ];
 
 const titleByPath: Record<string, string> = Object.fromEntries(links.map((item) => [item.href, item.label]));
+titleByPath["/dashboard/follow-up"] = "بريد المتابعة";
 const roleLabels: Record<string, string> = { admin: "مدير النظام", office_manager: "مدير مكتب", data_entry: "مدخل بيانات", follower: "متابع" };
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {

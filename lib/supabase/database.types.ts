@@ -4,7 +4,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type AccountRole = "admin" | "office_manager" | "data_entry" | "follower";
 export type CorrespondenceDirection = "incoming" | "outgoing";
 export type CorrespondenceStatus = "registered" | "in_progress" | "awaiting_reply" | "completed" | "archived";
-export type MailCaseStatus = "pending" | "approved" | "rejected" | "in_progress" | "completed";
+export type MailCaseStatus = "pending" | "postponed" | "approved" | "rejected" | "in_progress" | "completed";
 
 type ProfileRow = {
   id: string;
@@ -51,23 +51,26 @@ type CorrespondenceEventRow = {
 type MailCaseRow = {
   id: string;
   case_number: string;
-  case_type: "incoming_outgoing";
+  case_type: "incoming_outgoing" | "citizen_request" | "employee_request";
   status: MailCaseStatus;
   requester_name: string;
   requester_phone: string;
+  subject: string;
+  request_summary: string;
   request_details: string;
-  incoming_number: string;
-  incoming_date: string;
-  outgoing_number: string;
-  outgoing_date: string;
-  attachment_path: string;
-  attachment_name: string;
-  attachment_mime_type: string;
-  attachment_size: number;
-  outgoing_attachment_path: string;
-  outgoing_attachment_name: string;
-  outgoing_attachment_mime_type: string;
-  outgoing_attachment_size: number;
+  concerned_entity: string;
+  incoming_number: string | null;
+  incoming_date: string | null;
+  outgoing_number: string | null;
+  outgoing_date: string | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  attachment_mime_type: string | null;
+  attachment_size: number | null;
+  outgoing_attachment_path: string | null;
+  outgoing_attachment_name: string | null;
+  outgoing_attachment_mime_type: string | null;
+  outgoing_attachment_size: number | null;
   request_attachments: Json;
   incoming_books: Json;
   outgoing_books: Json;
@@ -84,6 +87,18 @@ type MailCaseAttachmentRow = {
   mime_type: string;
   size_bytes: number;
   created_by: string;
+  created_at: string;
+};
+
+type MailCaseEventRow = {
+  id: string;
+  case_id: string;
+  event_type: "created" | "status_changed" | "data_updated" | "note";
+  previous_status: MailCaseStatus | null;
+  new_status: MailCaseStatus | null;
+  note: string | null;
+  actor_id: string | null;
+  actor_name: string;
   created_at: string;
 };
 
@@ -124,6 +139,12 @@ export type Database = {
         Row: MailCaseAttachmentRow;
         Insert: Omit<MailCaseAttachmentRow, "id" | "created_at"> & { id?: string; created_at?: string };
         Update: Partial<Omit<MailCaseAttachmentRow, "id" | "case_id">>;
+        Relationships: [];
+      };
+      mail_case_events: {
+        Row: MailCaseEventRow;
+        Insert: Omit<MailCaseEventRow, "id" | "created_at"> & { id?: string; created_at?: string };
+        Update: Partial<Omit<MailCaseEventRow, "id" | "case_id">>;
         Relationships: [];
       };
     };

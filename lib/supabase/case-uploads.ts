@@ -7,10 +7,10 @@ const bucketName = "mail-case-attachments";
 export type PendingCaseFile = { key: string; file: File };
 export type UploadedCaseFile = { upload_path: string; name: string; mime_type: string; size: number };
 
-export async function uploadCaseFiles(entries: PendingCaseFile[]): Promise<Map<string, UploadedCaseFile>> {
+export async function uploadCaseFiles(entries: PendingCaseFile[], uploadEndpoint = "/api/cases/upload-urls"): Promise<Map<string, UploadedCaseFile>> {
   const uploaded = new Map<string, UploadedCaseFile>();
   if (!entries.length) return uploaded;
-  const linksResponse = await fetch("/api/cases/upload-urls", {
+  const linksResponse = await fetch(uploadEndpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ keys: entries.map((entry) => entry.key) }),
@@ -39,7 +39,7 @@ export async function uploadCaseFiles(entries: PendingCaseFile[]): Promise<Map<s
     return uploaded;
   } catch (error) {
     const paths = [...uploaded.values()].map((item) => item.upload_path);
-    if (paths.length) await fetch("/api/cases/upload-urls", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths }) }).catch(() => null);
+    if (paths.length) await fetch(uploadEndpoint, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths }) }).catch(() => null);
     throw error;
   }
 }

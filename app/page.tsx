@@ -25,6 +25,7 @@ export default function WelcomePage() {
           <h1>منصة Flody،<br /><span>لإدارة البريد الحكومي</span></h1>
           <div className="hero-actions">
             <Link href="/login" className="button button-primary">الدخول إلى النظام <ArrowLeft size={18} /></Link>
+            <Link href="/citizen" className="button button-outline">تقديم طلب <ArrowLeft size={18} /></Link>
           </div>
         </div>
 
