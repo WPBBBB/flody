@@ -749,6 +749,60 @@ html body .dashboard-chart-loading .skeleton-line { width: 75%; height: 12px; }
 html body .reports-data-note { margin: 10px 0 0; color: var(--muted); font-size: 9px; }
 html body .report-loading { min-height: 120px; display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--muted); font-size: 10px; }
 html body .report-row b small { color: var(--muted); font-size: 8px; font-weight: 500; }
+
+@media (max-width: 700px) {
+  .welcome-page { overflow-x: clip; overflow-y: visible; }
+  .welcome-header { height: auto; min-height: 68px; gap: 8px; padding-block: 9px; }
+  .welcome-header > .brand { min-width: 0; gap: 7px; }
+  .welcome-header .brand-logo { width: 82px; height: 43px; }
+  .welcome-header .brand-copy { min-width: 0; }
+  .welcome-header .brand-copy strong { font-size: 11px; white-space: nowrap; }
+  .welcome-header .brand-copy small { display: none; }
+  .welcome-header-actions { flex: 0 0 auto; gap: 6px; }
+  .welcome-header-actions .button-small { gap: 5px; padding-inline: 8px; font-size: 9px; }
+  .hero { gap: 8px; padding-block: 31px 28px; }
+  .hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hero-actions .button { width: 100%; min-width: 0; padding-inline: 7px; gap: 5px; font-size: 10px; }
+  .hero-visual { width: 100%; height: auto; min-height: 0; margin-top: 5px; padding: 10px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 8px; overflow: visible; }
+  .preview-window { width: min(100%, 440px); transform: none; }
+  .preview-body { padding: 15px 15px 16px; }
+  .preview-mail { grid-template-columns: 7px minmax(0, 1fr) auto; gap: 7px; }
+  .preview-mail span:nth-child(2) { min-width: 0; }
+  .preview-mail b, .preview-mail small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .floating-chip { position: relative; inset: auto; width: max-content; max-width: calc(100% - 8px); min-height: 43px; padding: 6px 9px; gap: 7px; }
+  .chip-top { top: auto; right: auto; justify-self: end; }
+  .chip-bottom { bottom: auto; left: auto; justify-self: start; }
+  .floating-chip b { font-size: 9px; }
+  .floating-chip small { font-size: 8px; }
+  .chip-icon { width: 26px; height: 26px; }
+  .orbit-one { width: min(360px, 100%); height: 280px; }
+  .orbit-two { width: min(320px, 90%); height: 245px; }
+}
+
+@media (max-width: 390px) {
+  .page-container { width: calc(100% - 28px); }
+  .welcome-header .brand-logo { width: 70px; height: 40px; }
+  .welcome-header .brand-copy strong { font-size: 10px; }
+  .welcome-header-actions .button-small { padding-inline: 7px; font-size: 8px; }
+  .hero h1 { font-size: clamp(30px, 8.5vw, 36px); }
+  .hero-actions .button { font-size: 9px; }
+  .preview-body { padding-inline: 11px; }
+  .preview-stat-row { gap: 7px; }
+  .preview-stat { padding: 8px; column-gap: 5px; }
+  .preview-mail > i { padding: 3px 4px; font-size: 7px; }
+}
+
+@media (max-width: 360px) {
+  .page-container { width: calc(100% - 24px); }
+  .welcome-header { gap: 4px; }
+  .welcome-header .brand { gap: 5px; }
+  .welcome-header .brand-logo { width: 60px; height: 36px; }
+  .welcome-header .brand-copy strong { font-size: 9px; }
+  .welcome-header-actions { gap: 4px; }
+  .welcome-header-actions .icon-button { width: 32px; height: 32px; }
+  .welcome-header-actions .button-small { padding-inline: 6px; font-size: 8px; }
+  .welcome-header-actions .button-small svg { display: none; }
+}
 html body .case-multi-file-list li a { width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center; color: var(--green); border-radius: 6px; }
 html body .case-multi-file-list li a:hover { background: var(--green-soft); }
 @media (max-width: 700px) {
