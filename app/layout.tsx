@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('flody-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;var f=localStorage.getItem('flody-font');if(['ibm-plex','cairo','tajawal','noto','almarai','amiri','system'].includes(f))document.documentElement.dataset.font=f}catch(e){}` }} /></head>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>

@@ -13,6 +13,8 @@ import { CaseQueryPage } from "@/components/case-query-page";
 import { OfficeMailPage } from "@/components/office-mail-page";
 import { AccountManagement } from "@/components/account-management";
 import { ReportsPage } from "@/components/reports-page";
+import { BackupSettings } from "@/components/backup-settings";
+import { AppearanceSettings } from "@/components/appearance-settings";
 
 const mail = [
   { code: "و/0876", title: "تأكيد استلام كتاب رسمي", from: "مكتب المدير", date: "1 كانون الأول 2026", status: "مكتمل", tone: "green" },
@@ -98,7 +100,7 @@ export default function SectionPage() {
     </form></>}</div>;
   }
 
-  if (section === "settings") return <div className="section-page settings-page"><div className="settings-tabs" role="tablist" aria-label="إعدادات النظام">{settingsTabs.map((tab) => <button key={tab.id} id={`settings-tab-${tab.id}`} className={`settings-tab ${activeSettingsTab === tab.id ? "settings-tab-active" : ""}`} type="button" role="tab" aria-selected={activeSettingsTab === tab.id} aria-controls="settings-tab-panel" onClick={() => setActiveSettingsTab(tab.id)}>{tab.label}</button>)}</div><div id="settings-tab-panel" className="settings-tab-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeSettingsTab}`} data-active-tab={activeSettingsTab}>{activeSettingsTab === "users" && <UsersManagement />}{activeSettingsTab === "account" && <AccountManagement />}</div></div>;
+  if (section === "settings") return <div className="section-page settings-page"><div className="settings-tabs" role="tablist" aria-label="إعدادات النظام">{settingsTabs.map((tab) => <button key={tab.id} id={`settings-tab-${tab.id}`} className={`settings-tab ${activeSettingsTab === tab.id ? "settings-tab-active" : ""}`} type="button" role="tab" aria-selected={activeSettingsTab === tab.id} aria-controls="settings-tab-panel" onClick={() => setActiveSettingsTab(tab.id)}>{tab.label}</button>)}</div><div id="settings-tab-panel" className="settings-tab-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeSettingsTab}`} data-active-tab={activeSettingsTab}>{activeSettingsTab === "appearance" && <AppearanceSettings />}{activeSettingsTab === "users" && <UsersManagement />}{activeSettingsTab === "backup" && <BackupSettings />}{activeSettingsTab === "account" && <AccountManagement />}</div></div>;
 
   if (section === "inbox") return <InboxPage />;
   if (section === "search") return <CaseQueryPage />;

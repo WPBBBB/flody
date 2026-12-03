@@ -32,7 +32,6 @@ const pageSize = 20;
 const statusLabels: Record<string, string> = { completed: "مكتمل", rejected: "مرفوض", postponed: "مؤجل", pending: "قيد الانتظار", approved: "تم تأكيد الطلب", in_progress: "قيد الإجراء" };
 const typeLabels: Record<string, string> = { incoming_outgoing: "وارد وصادر", citizen_request: "طلب مواطن", employee_request: "طلب موظف" };
 const fileLabels: Record<string, string> = { request: "مرفق الطلب", incoming: "مرفق الكتاب الوارد", outgoing: "مرفق الكتاب الصادر" };
-
 function getActivityTone(event: CaseEvent) {
   if (event.event_type === "created") return "created";
   if (event.event_type === "data_updated") return "updated";
@@ -141,7 +140,7 @@ export function CaseQueryPage() {
     <div className="page-title-row"><div><h1>استعلام عن الحالات</h1><p>الحالات المكتملة والمرفوضة والمؤجلة وسجل مراحلها.</p></div></div>
     <section className="panel case-query-toolbar">
       <div className="case-query-actions"><button type="button" className="button button-primary" onClick={() => void openPreview()} disabled={busy}><Eye size={15} /> معاينة</button><button type="button" className="button button-outline" onClick={() => void downloadData()} disabled={busy}><Download size={15} /> تحميل البيانات</button>{busy && <span className="case-query-busy" role="status">جارٍ تحميل البيانات...</span>}</div>
-      <div className="case-query-filters"><label className="search-field"><Search size={16} /><input value={query} onChange={(event) => { setQuery(toEnglishDigits(event.target.value)); setPage(1); setSelectedId(""); }} placeholder="رقم الحالة أو الاسم أو الموضوع" aria-label="بحث في الحالات" /></label><label className="case-query-status"><Filter size={15} /><select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setSelectedId(""); }} aria-label="تصفية حسب الحالة"><option value="all">كل الحالات المؤرشفة</option><option value="completed">مكتمل</option><option value="rejected">مرفوض</option><option value="postponed">مؤجل</option></select></label></div>
+      <div className="case-query-filters"><label className="search-field"><Search size={16} /><input value={query} onChange={(event) => { setQuery(toEnglishDigits(event.target.value)); setPage(1); setSelectedId(""); }} placeholder="ابحث برقم الحالة أو الهاتف أو الاسم أو أرقام الكتب أو الجهة..." aria-label="بحث في الحالات" /></label><label className="case-query-status"><Filter size={15} /><select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setSelectedId(""); }} aria-label="تصفية حسب الحالة"><option value="all">كل الحالات المؤرشفة</option><option value="completed">مكتمل</option><option value="rejected">مرفوض</option><option value="postponed">مؤجل</option></select></label></div>
     </section>
     {error && <p className="users-feedback users-error" role="alert">{error}</p>}
     <section className="panel case-query-table-panel"><div className="table-scroll"><table className="mail-table case-query-table"><thead><tr><th className="inbox-select-cell">تحديد</th><th>رقم الحالة</th><th>اسم صاحب الطلب</th><th>الموضوع</th><th>الجهة المعنية</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody>

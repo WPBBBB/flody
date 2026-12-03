@@ -93,7 +93,6 @@ export function InboxPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [liveStatus, setLiveStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [previewCase, setPreviewCase] = useState<MailCase | null>(null);
@@ -196,7 +195,7 @@ export function InboxPage() {
       .channel("mail-cases-inbox-live")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "mail_cases" }, handleChange)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "mail_cases" }, handleChange)
-      .subscribe((status) => setLiveStatus(status === "SUBSCRIBED" ? "connected" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "disconnected" : "connecting"));
+      .subscribe();
 
     return () => { void supabase.removeChannel(channel); };
   }, []);
@@ -353,7 +352,7 @@ export function InboxPage() {
 
   return <div className="section-page inbox-page">
     <section className="panel inbox-toolbar">
-      <div className="inbox-action-buttons"><button type="button" className="button button-primary" onClick={openPreview}><Eye size={15} /> معاينة</button><button type="button" className="button button-outline" onClick={() => openSelectedDialog("action")}>اتخاذ إجراء</button><button type="button" className="button button-outline" onClick={() => openSelectedDialog("edit")}>تعديل</button><span className={`inbox-live-status ${liveStatus === "connected" ? "inbox-live-connected" : ""}`} role="status"><i />{liveStatus === "connected" ? "تحديث مباشر" : liveStatus === "connecting" ? "جارٍ تفعيل التحديث" : "مزامنة تلقائية"}</span></div>
+      <div className="inbox-action-buttons"><button type="button" className="button button-primary" onClick={openPreview}><Eye size={15} /> معاينة</button><button type="button" className="button button-outline" onClick={() => openSelectedDialog("action")}>اتخاذ إجراء</button><button type="button" className="button button-outline" onClick={() => openSelectedDialog("edit")}>تعديل</button></div>
       <div className="inbox-search-row"><label htmlFor="inbox-search">بحث:</label><label className="search-field inbox-search"><Search size={16} /><input id="inbox-search" value={query} onChange={(event) => { setQuery(toEnglishDigits(event.target.value)); setPage(1); setSelectedIds([]); }} placeholder="رقم الحالة أو اسم صاحب الطلب" /></label><div className="inbox-filter-wrap"><button type="button" className={`button button-outline inbox-filter-button ${statusFilter !== "all" ? "inbox-filter-active" : ""}`} onClick={() => setFilterOpen((value) => !value)} aria-expanded={filterOpen}><Filter size={15} /> تصفية</button>{filterOpen && <div className="inbox-filter-menu"><label htmlFor="status-filter">حالة الطلب</label><select id="status-filter" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); setSelectedIds([]); }}><option value="all">كل الحالات الواردة</option><option value="pending">قيد الانتظار</option><option value="postponed">مؤجل</option></select></div>}</div></div>
     </section>
     {message && <p className="users-feedback users-success" role="status">{message}</p>}{error && <p className="users-feedback users-error" role="alert">{error}</p>}

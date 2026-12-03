@@ -49,8 +49,6 @@ export async function GET() {
   const previousMonth = monthRange(previousMonthDate.getUTCFullYear(), previousMonthDate.getUTCMonth() + 1);
   const nextDay = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day + 1));
   const tomorrow = dateKey(nextDay);
-  const monthCreatedStart = baghdadMidnightIso(currentMonth.start);
-  const monthCreatedEnd = baghdadMidnightIso(currentMonth.end);
   const weekStartDay = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day, 12));
   const chartDays: { date: string; label: string }[] = [];
   for (let offset = 0; chartDays.length < 5 && offset < 14; offset++) {
@@ -65,7 +63,7 @@ export async function GET() {
 
   const [
     incomingCurrent, incomingPrevious, outgoingCurrent, outgoingPrevious,
-    activeCases, waitingCases, completedThisWeek, monthlyCases, monthlyCompleted,
+    activeCases, completedThisWeek,
     recentCases, chartCases,
   ] = await Promise.all([
     admin.from("mail_cases").select("id", { count: "exact", head: true }).not("incoming_number", "is", null).gte("incoming_date", currentMonth.start).lt("incoming_date", currentMonth.end),
@@ -73,15 +71,12 @@ export async function GET() {
     admin.from("mail_cases").select("id", { count: "exact", head: true }).not("outgoing_number", "is", null).gte("outgoing_date", currentMonth.start).lt("outgoing_date", currentMonth.end),
     admin.from("mail_cases").select("id", { count: "exact", head: true }).not("outgoing_number", "is", null).gte("outgoing_date", previousMonth.start).lt("outgoing_date", previousMonth.end),
     admin.from("mail_cases").select("id", { count: "exact", head: true }).in("status", ["pending", "postponed", "approved", "in_progress"]),
-    admin.from("mail_cases").select("id", { count: "exact", head: true }).in("status", ["pending", "postponed"]),
     admin.from("mail_case_events").select("id", { count: "exact", head: true }).eq("new_status", "completed").gte("created_at", baghdadMidnightIso(chartStart)).lt("created_at", baghdadMidnightIso(tomorrow)),
-    admin.from("mail_cases").select("id", { count: "exact", head: true }).gte("created_at", monthCreatedStart).lt("created_at", monthCreatedEnd),
-    admin.from("mail_cases").select("id", { count: "exact", head: true }).eq("status", "completed").gte("created_at", monthCreatedStart).lt("created_at", monthCreatedEnd),
     admin.from("mail_cases").select("id,case_number,case_type,status,requester_name,subject,request_summary,request_details,concerned_entity,incoming_number,outgoing_number,created_at").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(4),
     admin.from("mail_cases").select("incoming_date,outgoing_date").or(`and(incoming_date.gte.${chartStart},incoming_date.lt.${chartEnd}),and(outgoing_date.gte.${chartStart},outgoing_date.lt.${chartEnd})`),
   ]);
 
-  const failed = [incomingCurrent, incomingPrevious, outgoingCurrent, outgoingPrevious, activeCases, waitingCases, completedThisWeek, monthlyCases, monthlyCompleted, recentCases, chartCases].find((result) => result.error);
+  const failed = [incomingCurrent, incomingPrevious, outgoingCurrent, outgoingPrevious, activeCases, completedThisWeek, recentCases, chartCases].find((result) => result.error);
   if (failed?.error) return NextResponse.json({ error: `تعذر تحميل ملخص لوحة النظام: ${failed.error.message}` }, { status: 500 });
 
   const byDate = new Map(chartDays.map(({ date }) => [date, { incoming: 0, outgoing: 0 }]));
@@ -93,8 +88,6 @@ export async function GET() {
   const incomingPreviousCount = incomingPrevious.count ?? 0;
   const outgoingCount = outgoingCurrent.count ?? 0;
   const outgoingPreviousCount = outgoingPrevious.count ?? 0;
-  const monthlyTotal = monthlyCases.count ?? 0;
-  const completionRate = monthlyTotal ? Math.min(100, Math.round(((monthlyCompleted.count ?? 0) / monthlyTotal) * 100)) : 0;
 
   return NextResponse.json({
     profile: { full_name: profile.full_name ?? "" },
@@ -102,10 +95,7 @@ export async function GET() {
       incoming: { current: incomingCount, previous: incomingPreviousCount, delta: incomingCount - incomingPreviousCount, change: percentChange(incomingCount, incomingPreviousCount) },
       outgoing: { current: outgoingCount, previous: outgoingPreviousCount, delta: outgoingCount - outgoingPreviousCount, change: percentChange(outgoingCount, outgoingPreviousCount) },
       active: activeCases.count ?? 0,
-      waiting: waitingCases.count ?? 0,
       completedWeek: completedThisWeek.count ?? 0,
-      completionRate,
-      completionRateChange: completionRate,
       totalWeek: [...byDate.values()].reduce((sum, item) => sum + item.incoming + item.outgoing, 0),
     },
     recent: (recentCases.data ?? []).map((item) => ({

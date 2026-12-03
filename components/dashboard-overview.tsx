@@ -9,7 +9,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 type StatComparison = { current: number; previous: number; delta: number; change: number };
 type DashboardData = {
   profile: { full_name: string };
-  stats: { incoming: StatComparison; outgoing: StatComparison; active: number; waiting: number; completedWeek: number; completionRate: number; totalWeek: number };
+  stats: { incoming: StatComparison; outgoing: StatComparison; active: number; completedWeek: number; totalWeek: number };
   recent: { id: string; code: string; title: string; from: string; date: string; status: string }[];
   chart: { date: string; label: string; incoming: number; outgoing: number }[];
 };
@@ -19,11 +19,6 @@ const statusTones: Record<string, string> = { pending: "amber", postponed: "viol
 
 function number(value: number) { return toEnglishDigits(String(value)); }
 
-function countDelta(value: number) {
-  if (value > 0) return `+ ${number(value)} كتاب`;
-  if (value < 0) return `− ${number(Math.abs(value))} كتاب`;
-  return "لا تغيير";
-}
 
 function baghdadDateKey(value: Date) {
   const parts = new Intl.DateTimeFormat("en", { timeZone: "Asia/Baghdad", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(value);
@@ -46,7 +41,7 @@ function MonthChange({ item }: { item: StatComparison }) {
   const positive = item.delta > 0;
   const negative = item.delta < 0;
   const label = item.previous === 0 && item.current > 0 ? "جديد" : `${positive ? "+" : ""}${number(item.change)}٪`;
-  return <span className={`stat-change ${negative ? "stat-change-down" : ""}`}>{negative ? <TrendingDown size={13} /> : <TrendingUp size={13} />} {label}</span>;
+  return <span className={`stat-change ${negative ? "stat-change-down" : ""}`} title="مقارنة بالشهر الماضي">{negative ? <TrendingDown size={13} /> : <TrendingUp size={13} />} {label}</span>;
 }
 
 export function DashboardOverview() {
@@ -88,16 +83,16 @@ export function DashboardOverview() {
   const chartTotal = data?.stats.totalWeek ?? 0;
 
   return <div className="dashboard-page">
-    <section className="dashboard-welcome"><div><h1>مرحباً بك، <span>{data?.profile.full_name || "أهلاً بك"}</span></h1><p>إليك ملخص حركة البريد في النظام.</p></div><Link href="/dashboard/create" className="button button-primary"><FilePlus2 size={17} /> إنشاء كتاب جديد</Link></section>
+    <section className="dashboard-welcome"><div><h1>مرحباً بك، <span>{data?.profile.full_name || "أهلاً بك"}</span></h1></div><Link href="/dashboard/create" className="button button-primary"><FilePlus2 size={17} /> إنشاء كتاب جديد</Link></section>
     {error && <p className="users-feedback users-error" role="alert">{error}</p>}
     <section className="stats-grid" aria-label="ملخص البريد">
-      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-green"><Inbox size={19} /></span>{data && <MonthChange item={data.stats.incoming} />}</div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.incoming.current ?? 0)}</div><div className="stat-label">إجمالي البريد الوارد <span>هذا الشهر</span></div><div className="stat-bottom"><span>مقارنة بالشهر الماضي</span><b>{loading ? "—" : countDelta(data?.stats.incoming.delta ?? 0)}</b></div></article>
-      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-blue"><Send size={19} /></span>{data && <MonthChange item={data.stats.outgoing} />}</div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.outgoing.current ?? 0)}</div><div className="stat-label">إجمالي البريد الصادر <span>هذا الشهر</span></div><div className="stat-bottom"><span>مقارنة بالشهر الماضي</span><b>{loading ? "—" : countDelta(data?.stats.outgoing.delta ?? 0)}</b></div></article>
-      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-amber"><Clock3 size={19} /></span><span className="stat-overdue">تحتاج متابعة</span></div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.active ?? 0)}</div><div className="stat-label">كتب قيد الإجراء <span>حالياً</span></div><div className="stat-bottom"><span>{loading ? "جارٍ تحميل القائمة" : `${number(data?.stats.waiting ?? 0)} بانتظار الإجراء`}</span><Link href="/dashboard/follow-up" className="dashboard-stat-link">عرض القائمة <ArrowUpLeft size={13} /></Link></div></article>
-      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-violet"><FilePlus2 size={19} /></span><span className="stat-month">هذا الأسبوع</span></div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.completedWeek ?? 0)}</div><div className="stat-label">كتب أُنجزت <span>هذا الأسبوع</span></div><div className="stat-bottom"><span>معدل إنجاز هذا الشهر</span><b>{loading ? "—" : `${number(data?.stats.completionRate ?? 0)}٪`}</b></div></article>
+      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-green"><Inbox size={19} /></span>{data && <MonthChange item={data.stats.incoming} />}</div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.incoming.current ?? 0)}</div><div className="stat-label">البريد الوارد <span>هذا الشهر</span></div></article>
+      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-blue"><Send size={19} /></span>{data && <MonthChange item={data.stats.outgoing} />}</div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.outgoing.current ?? 0)}</div><div className="stat-label">البريد الصادر <span>هذا الشهر</span></div></article>
+      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-amber"><Clock3 size={19} /></span></div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.active ?? 0)}</div><div className="stat-label">قيد الإجراء <span>حالياً</span></div><div className="stat-bottom stat-bottom-quiet"><Link href="/dashboard/follow-up" className="dashboard-stat-link">عرض القائمة <ArrowUpLeft size={13} /></Link></div></article>
+      <article className="stat-card"><div className="stat-card-top"><span className="stat-icon stat-icon-violet"><FilePlus2 size={19} /></span><span className="stat-month">هذا الأسبوع</span></div><div className="stat-number">{loading ? <span className="skeleton-line dashboard-stat-skeleton" /> : number(data?.stats.completedWeek ?? 0)}</div><div className="stat-label">حالات مكتملة</div></article>
     </section>
     <div className="dashboard-columns">
-      <section className="panel recent-panel"><div className="panel-heading"><div><h2>آخر المراسلات</h2><p>تابع أحدث الكتب الواردة والصادرة</p></div><Link href="/dashboard/inbox" className="panel-link">عرض كل البريد <ArrowLeft size={15} /></Link></div>
+      <section className="panel recent-panel"><div className="panel-heading"><div><h2>آخر المراسلات</h2></div><Link href="/dashboard/inbox" className="panel-link">عرض كل البريد <ArrowLeft size={15} /></Link></div>
         <div className="table-scroll"><table className="mail-table"><thead><tr><th>رقم الكتاب</th><th>الموضوع</th><th>الجهة</th><th>التاريخ</th><th>الحالة</th><th /></tr></thead><tbody>
           {loading ? Array.from({ length: 4 }, (_, index) => <tr key={`recent-skeleton-${index}`} className="skeleton-table-row">{Array.from({ length: 6 }, (_, cell) => <td key={cell}><span className="skeleton-line" /></td>)}</tr>) : data?.recent.map((mail) => <tr key={mail.id}><td className="mail-code" dir="ltr">{numberText(mail.code)}</td><td className="mail-subject">{mail.title}</td><td>{mail.from || "—"}</td><td className="mail-date">{dateLabel(mail.date)}</td><td><span className={`status-pill status-${statusTones[mail.status] ?? "blue"}`}><i />{statusLabels[mail.status] ?? mail.status}</span></td><td><Link className="more-button" href="/dashboard/search" aria-label={`عرض ${mail.code}`}><MoreHorizontal size={17} /></Link></td></tr>)}
         </tbody></table></div>

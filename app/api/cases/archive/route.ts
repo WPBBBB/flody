@@ -87,6 +87,7 @@ export async function GET(request: Request) {
   const page = Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1);
   const status = url.searchParams.get("status") ?? "all";
   const query = normalizeSearch(url.searchParams.get("q") ?? "");
+  const searchField = url.searchParams.get("field") ?? "all";
   const selectedStatuses = status === "all" || !archivedStatuses.includes(status as typeof archivedStatuses[number])
     ? [...archivedStatuses]
     : [status as typeof archivedStatuses[number]];
@@ -94,7 +95,20 @@ export async function GET(request: Request) {
     .select("id,case_number,case_type,status,requester_name,requester_phone,subject,request_summary,request_details,concerned_entity,created_at", { count: "exact" })
     .in("status", selectedStatuses)
     .order("created_at", { ascending: false }).order("id", { ascending: false });
-  if (query) listQuery = listQuery.or(`case_number.ilike.%${query}%,requester_name.ilike.%${query}%,requester_phone.ilike.%${query}%,subject.ilike.%${query}%,request_summary.ilike.%${query}%`);
+  if (query) {
+    const pattern = `%${query}%`;
+    switch (searchField) {
+      case "case_number": listQuery = listQuery.ilike("case_number", pattern); break;
+      case "phone": listQuery = listQuery.ilike("requester_phone", pattern); break;
+      case "name": listQuery = listQuery.ilike("requester_name", pattern); break;
+      case "incoming_number": listQuery = listQuery.ilike("incoming_number", pattern); break;
+      case "office_outgoing_number": listQuery = listQuery.ilike("outgoing_number", pattern); break;
+      case "government_book_number": listQuery = listQuery.or(`outgoing_books->0->>number.ilike.${pattern},outgoing_number.ilike.${pattern}`); break;
+      case "concerned_entity": listQuery = listQuery.ilike("concerned_entity", pattern); break;
+      default:
+        listQuery = listQuery.or(`case_number.ilike.${pattern},requester_phone.ilike.${pattern},requester_name.ilike.${pattern},incoming_number.ilike.${pattern},outgoing_number.ilike.${pattern},outgoing_books->0->>number.ilike.${pattern},concerned_entity.ilike.${pattern},subject.ilike.${pattern},request_summary.ilike.${pattern}`);
+    }
+  }
   const { data, count, error } = await listQuery.range((page - 1) * pageSize, page * pageSize - 1);
   if (error) return NextResponse.json({ error: `تعذر تحميل الاستعلام: ${error.message}` }, { status: 500 });
   const total = count ?? 0;
