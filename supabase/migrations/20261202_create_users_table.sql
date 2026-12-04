@@ -7,6 +7,22 @@ exception
   when duplicate_object then null;
 end $$;
 
+-- Keep the legacy profiles table available for installations that start from
+-- this migration set on a clean Supabase project. The next migration normalizes
+-- its role column, while current application accounts live in public.users.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  full_name text not null,
+  username text,
+  phone text unique,
+  role public.account_role not null default 'data_entry',
+  office_name text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+
 create table if not exists public.users (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text not null,

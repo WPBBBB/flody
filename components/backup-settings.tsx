@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useRef, useState } from "react";
-import { ArchiveRestore, CalendarClock, Check, Cloud, HardDriveDownload, LoaderCircle, RotateCcw, Upload } from "lucide-react";
+import { ArchiveRestore, CalendarClock, Check, Cloud, FileCode2, HardDriveDownload, LoaderCircle, RotateCcw, Upload } from "lucide-react";
 
 type Backup = { id: string; backup_type: "manual" | "automatic"; size_bytes: number; created_at: string };
 type Modal = "backup" | "restore" | "confirm" | null;
@@ -67,6 +67,26 @@ export function BackupSettings() {
     finally { setBusy(false); }
   }
 
+  async function downloadSchemaBackup() {
+    setBusy(true); setError(""); setMessage(""); setProgress({ value: 10, label: "تجهيز ملف جداول وسياسات النظام..." });
+    try {
+      const response = await fetch("/api/admin/backups/schema", { cache: "no-store" });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "تعذر تصدير بنية قاعدة البيانات.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `flody-schema-${new Date().toISOString().slice(0, 10)}.sql`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setProgress({ value: 100, label: "تم تنزيل ملف بنية قاعدة البيانات." });
+      setMessage("تم تنزيل ملف SQL للجداول والسياسات والصلاحيات.");
+    } catch (reason) {
+      setProgress(null);
+      setError(reason instanceof Error ? reason.message : "تعذر تنزيل ملف بنية قاعدة البيانات.");
+    } finally { setBusy(false); }
+  }
+
   async function createNetworkBackup() {
     setBusy(true); setError(""); setProgress({ value: 5, label: "قراءة بيانات النظام ومرفقاته..." });
     try {
@@ -127,7 +147,7 @@ export function BackupSettings() {
 
   return <section className="backup-settings">
     <header className="backup-settings-heading"><div><h2>النسخ الاحتياطي</h2></div></header>
-    <div className="panel backup-actions"><button className="button button-primary" type="button" onClick={() => { setError(""); setProgress(null); setModal("backup"); }}><HardDriveDownload size={16} /> نسخ احتياطي</button><button className="button button-outline" type="button" onClick={() => { setError(""); setProgress(null); setSelected(null); setModal("restore"); void loadBackups(); }}><ArchiveRestore size={16} /> استعادة النسخ الاحتياطي</button></div>
+    <div className="panel backup-actions"><button className="button button-primary" type="button" onClick={() => { setError(""); setProgress(null); setModal("backup"); }}><HardDriveDownload size={16} /> نسخ احتياطي</button><button className="button button-outline" type="button" onClick={() => { setError(""); setProgress(null); setSelected(null); setModal("restore"); void loadBackups(); }}><ArchiveRestore size={16} /> استعادة النسخ الاحتياطي</button><button className="button button-outline" type="button" disabled={busy} onClick={() => void downloadSchemaBackup()}><FileCode2 size={16} /> تصدير الجداول والسياسات</button></div>
     <section className="panel backup-auto-panel"><div className="backup-auto-icon"><CalendarClock size={20} /></div><div className="backup-auto-copy"><h3>النسخ الاحتياطي التلقائي</h3><p>إنشاء نسخة كل يوم عند الساعة 00:00 بتوقيت بغداد.</p></div><label className={`backup-switch ${automatic ? "backup-switch-on" : ""}`}><input type="checkbox" checked={automatic} disabled={settingsLoading || toggleLoading} onChange={toggleAutomatic} aria-label="تشغيل النسخ الاحتياطي التلقائي" /><span /><b>{settingsLoading ? "جارٍ التحميل" : automatic ? "مفعّل" : "متوقف"}</b></label></section>
     {error && <p className="users-feedback users-error" role="alert">{error}</p>}{message && <p className="users-feedback users-success" role="status">{message}</p>}
     {progress && <div className="backup-progress panel" role="status"><div className="backup-progress-heading"><span>{progress.label}</span><b>{progress.value}%</b></div><div className="backup-progress-track"><span style={{ width: `${progress.value}%` }} /></div></div>}

@@ -115,6 +115,7 @@ export function InboxPage() {
   const previewPaneRef = useRef<HTMLDivElement>(null);
   const casesRef = useRef(cases);
   const totalRef = useRef(total);
+  const realtimeConnectedRef = useRef(false);
   const filtersRef = useRef({ page, query, statusFilter });
   casesRef.current = cases;
   totalRef.current = total;
@@ -195,23 +196,36 @@ export function InboxPage() {
       .channel("mail-cases-inbox-live")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "mail_cases" }, handleChange)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "mail_cases" }, handleChange)
-      .subscribe();
+      .subscribe((status) => {
+        realtimeConnectedRef.current = status === "SUBSCRIBED";
+        window.dispatchEvent(new Event("flody-inbox-realtime-status"));
+      });
 
-    return () => { void supabase.removeChannel(channel); };
+    return () => {
+      realtimeConnectedRef.current = false;
+      void supabase.removeChannel(channel);
+    };
   }, []);
 
-  // Realtime is the fast path. This small visible-tab poll is a recovery path
-  // for projects where the publication or Realtime connection is unavailable.
+  // Poll only when the Realtime connection is unavailable. Randomized backoff
+  // prevents all open inboxes from querying Supabase on the same 15-second beat.
   useEffect(() => {
     let mounted = true;
     let busy = false;
+    let timer: number | undefined;
+    let failures = 0;
+    const schedule = (delay: number) => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(() => { void syncVisiblePage(); }, delay);
+    };
     const syncVisiblePage = async () => {
-      if (!mounted || busy || document.visibilityState !== "visible") return;
+      if (!mounted || busy || document.visibilityState !== "visible" || realtimeConnectedRef.current) return;
       busy = true;
+      let synced = false;
       try {
         const params = new URLSearchParams({ page: String(page), q: query, status: statusFilter });
         const response = await fetch(`/api/cases?${params}`, { cache: "no-store" });
-        if (!response.ok) return;
+        if (!response.ok) throw new Error("Inbox recovery request failed.");
         const result = await response.json();
         if (!mounted) return;
         const freshCases = (result.cases ?? []) as MailCase[];
@@ -227,16 +241,33 @@ export function InboxPage() {
         const nextTotalPages = Number(result.totalPages ?? 1);
         setTotalPages((current) => current === nextTotalPages ? current : nextTotalPages);
         if (wasNewCaseAdded && page < nextTotalPages) setPage(nextTotalPages);
+        failures = 0;
+        synced = true;
       } catch {
-        // Keep the current rows visible; the next cycle retries automatically.
+        failures += 1;
       } finally {
         busy = false;
+        if (mounted && !realtimeConnectedRef.current) {
+          const backoff = synced ? 60000 : Math.min(120000, 15000 * (2 ** Math.min(failures, 3)));
+          schedule(backoff + Math.random() * 30000);
+        }
       }
     };
-    const timer = window.setInterval(() => { void syncVisiblePage(); }, 15000);
-    const onVisibilityChange = () => { if (document.visibilityState === "visible") void syncVisiblePage(); };
+    const onRealtimeStatus = () => {
+      if (!realtimeConnectedRef.current) schedule(5000 + Math.random() * 15000);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !realtimeConnectedRef.current) schedule(2000 + Math.random() * 8000);
+    };
+    window.addEventListener("flody-inbox-realtime-status", onRealtimeStatus);
     document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => { mounted = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisibilityChange); };
+    schedule(5000 + Math.random() * 15000);
+    return () => {
+      mounted = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener("flody-inbox-realtime-status", onRealtimeStatus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [page, query, statusFilter]);
 
   async function openPreview() {
