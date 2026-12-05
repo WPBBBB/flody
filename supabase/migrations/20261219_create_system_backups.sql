@@ -58,7 +58,7 @@ begin
     end if;
   end loop;
   foreach v_table in array v_delete_order loop
-    execute format('delete from public.%I', v_table);
+    execute format('delete from public.%I where true', v_table);
   end loop;
   foreach v_table in array v_insert_order loop
     if p_tables ? v_table then

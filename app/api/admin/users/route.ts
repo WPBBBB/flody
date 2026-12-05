@@ -116,6 +116,18 @@ export async function DELETE(request: Request) {
   }
 
   for (const id of ids) {
+    const { data: authUser, error: lookupError } = await gate.admin.auth.admin.getUserById(id);
+    const authUserMissing = !authUser?.user && (!lookupError || lookupError.status === 404 || lookupError.message === "User not found");
+    if (lookupError && !authUserMissing) {
+      return NextResponse.json({ error: lookupError.message }, { status: 400 });
+    }
+    if (authUserMissing) {
+      // Clean up legacy/orphaned application rows that have no Supabase Auth identity.
+      const { data: removed, error: rowError } = await gate.admin.from("users").delete().eq("id", id).select("id");
+      if (rowError) return NextResponse.json({ error: rowError.message }, { status: 400 });
+      if (!removed?.length) return NextResponse.json({ error: "المستخدم غير موجود في سجلات النظام." }, { status: 404 });
+      continue;
+    }
     const { error } = await gate.admin.auth.admin.deleteUser(id);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   }
