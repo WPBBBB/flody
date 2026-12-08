@@ -90,6 +90,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hero-lede { max-width: 465px; margin: 0; color: var(--muted); font-size: 15px; line-height: 2; }
 .hero-actions { margin-top: 27px; display: flex; align-items: center; gap: 25px; }
 .hero-actions .button { min-height: 48px; padding-inline: 19px; }
+.welcome-attribution { width: min(100%, 430px); margin-block-start: 28px; margin-inline-start: 0; margin-inline-end: auto; display: grid; justify-items: stretch; gap: 12px; }
+.welcome-attribution-logos { display: flex; align-items: center; justify-content: flex-start; gap: 38px; }
+.welcome-attribution-logos img { width: 78px; height: 78px; object-fit: contain; border: 1px solid var(--line); border-radius: 50%; background: #fff; padding: 3px; }
+.welcome-attribution-names { display: grid; gap: 5px; color: var(--muted); text-align: right; font-size: 14px; line-height: 1.8; }
+.welcome-attribution-names p { margin: 0; }
+.welcome-attribution-names span { color: var(--text); font-weight: 600; }
 .text-link, .panel-link { color: var(--text); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
 .text-link:hover, .panel-link:hover { color: var(--green); }
 .hero-visual { height: 435px; position: relative; display: grid; place-items: center; isolation: isolate; }
@@ -830,6 +836,10 @@ html body .dashboard-stat-link { color: var(--muted); font-size: 8px; font-weigh
   .hero { gap: 8px; padding-block: 31px 28px; }
   .hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hero-actions .button { width: 100%; min-width: 0; padding-inline: 7px; gap: 5px; font-size: 10px; }
+  .welcome-attribution { margin-block-start: 20px; margin-inline-start: 0; margin-inline-end: auto; gap: 9px; }
+  .welcome-attribution-logos { gap: 30px; }
+  .welcome-attribution-logos img { width: 64px; height: 64px; }
+  .welcome-attribution-names { font-size: 12px; }
   .hero-visual { width: 100%; height: auto; min-height: 0; margin-top: 5px; padding: 10px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 8px; overflow: visible; }
   .preview-window { width: min(100%, 440px); transform: none; }
   .preview-body { padding: 15px 15px 16px; }

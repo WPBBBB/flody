@@ -27,6 +27,16 @@ export default function WelcomePage() {
             <Link href="/login" className="button button-primary">الدخول إلى النظام <ArrowLeft size={18} /></Link>
             <Link href="/citizen" className="button button-outline">تقديم طلب <ArrowLeft size={18} /></Link>
           </div>
+          <section className="welcome-attribution" aria-label="إعداد وإشراف المشروع">
+            <div className="welcome-attribution-logos">
+              <img src="/brand/mustansiriya-university.jpeg" alt="شعار الجامعة المستنصرية" />
+              <img src="/brand/computer-science-it.jpeg" alt="شعار كلية علوم الحاسوب وتكنولوجيا المعلومات" />
+            </div>
+            <div className="welcome-attribution-names">
+              <p><span>إعداد الطالبة:</span> غدير عقيل عبد الامير</p>
+              <p><span>بإشراف:</span> د. علي فاهم</p>
+            </div>
+          </section>
         </div>
 
         <div className="hero-visual" aria-label="معاينة توضيحية لواجهة نظام البريد">
