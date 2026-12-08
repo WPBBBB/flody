@@ -2,11 +2,14 @@
   "name": "flody-mail-management",
   "version": "0.1.0",
   "private": true,
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "desktop:build": "electron-builder --win nsis --x64",
+    "desktop:portable": "electron-builder --win portable --x64",
     "supabase:create-user": "node --env-file=.env.local scripts/create-supabase-user.mjs"
   },
   "dependencies": {
@@ -25,7 +28,38 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "supabase": "^3.5.0",
     "typescript": "7.0.2"
+  },
+  "build": {
+    "appId": "iq.flody.desktop",
+    "productName": "Flody",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "desktop/**/*",
+      "build/flody.ico"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/flody.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

@@ -37,6 +37,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [userName, setUserName] = useState("مستخدم النظام");
   const [userRole, setUserRole] = useState("data_entry");
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [logoutError, setLogoutError] = useState("");
   const [accountCardOpen, setAccountCardOpen] = useState(false);
   const [accountSwitcherOpen, setAccountSwitcherOpen] = useState(false);
   const [currentAccount, setCurrentAccount] = useState<DeviceAccount | null>(null);
@@ -82,8 +83,17 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const handleLogout = async () => {
-    try { await createSupabaseBrowserClient().auth.signOut(); } catch { await fetch("/api/auth/sign-out", { method: "POST" }); }
-    router.push("/login");
+    setLogoutError("");
+    try {
+      const { error } = await createSupabaseBrowserClient().auth.signOut();
+      if (error) {
+        const response = await fetch("/api/auth/sign-out", { method: "POST" });
+        if (!response.ok) throw new Error("تعذر تسجيل الخروج. حاول مجدداً.");
+      }
+      window.location.assign("/");
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "تعذر تسجيل الخروج. حاول مجدداً.");
+    }
   };
   function manageAccount() {
     setAccountCardOpen(false);
@@ -113,6 +123,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <div className="sidebar-bottom"><button onClick={handleLogout} className="nav-item logout-item" title={collapsed ? "تسجيل الخروج" : undefined}><LogOut size={18} /><span>تسجيل الخروج</span></button></div>
       </aside>
       <div className="app-content">
+        {logoutError && <p className="form-message" role="alert">{logoutError}</p>}
         <header className="app-topbar">
           <div className="topbar-start"><button className="icon-button menu-toggle" aria-label={mobileOpen ? "إغلاق القائمة" : "طي القائمة"} onClick={() => { if (window.matchMedia("(max-width: 700px)").matches) setMobileOpen((value) => !value); else setCollapsed((value) => !value); }}><Menu size={20} /></button><span className="topbar-divider" /><div className="breadcrumb"><Link href="/dashboard">مساحة العمل</Link><ChevronRight size={14} /><b>{currentTitle}</b></div></div>
           <div className="topbar-end"><button className="icon-button" aria-label="التنبيهات"><Bell size={18} /><i className="notification-dot" /></button><button className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button><span className="topbar-divider topbar-profile-divider" /><div className="account-card-anchor" ref={accountCardRef}><button className="topbar-user" type="button" aria-haspopup="dialog" aria-expanded={accountCardOpen} onClick={() => setAccountCardOpen((open) => !open)}><span className="avatar avatar-top">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><span className="topbar-user-name">{userName}</span><ChevronDown size={15} /></button>{accountCardOpen && <section className="account-popover" role="dialog" aria-label="الحساب"><div className="account-popover-profile"><span className="avatar account-popover-avatar">{profileImageUrl ? <img src={profileImageUrl} alt="" /> : userName.slice(0, 1) || "م"}</span><div className="account-popover-name"><b>{userName}</b></div></div><small className="account-popover-role">{roleLabels[userRole] ?? userRole}</small><button type="button" className="button button-primary account-manage-button" onClick={manageAccount}>إدارة الحساب</button><button type="button" className="button account-switch-button" onClick={openAccountSwitcher}>تبديل الحساب</button></section>}</div></div>

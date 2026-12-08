@@ -157,6 +157,7 @@ export function CitizenShell({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<CitizenProfile | null>(null);
   const [ready, setReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -170,8 +171,14 @@ export function CitizenShell({ children }: { children: React.ReactNode }) {
   useEffect(() => setMobileOpen(false), [pathname]);
 
   async function signOut() {
-    await fetch("/api/citizen/auth/sign-out", { method: "POST" }).catch(() => null);
-    router.replace("/citizen");
+    setLogoutError("");
+    try {
+      const response = await fetch("/api/citizen/auth/sign-out", { method: "POST" });
+      if (!response.ok) throw new Error();
+      window.location.assign("/");
+    } catch {
+      setLogoutError("تعذر تسجيل الخروج. حاول مجدداً.");
+    }
   }
 
   if (!ready || !profile) return <div className="citizen-app-skeleton"><aside><span className="skeleton-line skeleton-line-wide" />{Array.from({ length: 3 }, (_, index) => <span className="skeleton-line skeleton-line-wide" key={index} />)}</aside><main><span className="skeleton-card" /><span className="skeleton-card" /></main></div>;
@@ -179,7 +186,7 @@ export function CitizenShell({ children }: { children: React.ReactNode }) {
   return <CitizenContext.Provider value={{ profile, ready }}><div className={`citizen-app-shell ${mobileOpen ? "citizen-mobile-open" : ""}`}>
     {mobileOpen && <button className="citizen-mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} />}
     <aside className="citizen-sidebar"><Link href="/citizen/dashboard" className="citizen-brand"><Brand compact /><span>Flody</span></Link><div className="citizen-sidebar-user"><span><UserRound size={17} /></span><div><b>{profile.full_name}</b><small>{profile.phone}</small></div></div><nav>{citizenLinks.map(({ label, href, icon: Icon }) => { const active = pathname === href || (href !== "/citizen/dashboard" && pathname.startsWith(`${href}/`)); return <Link href={href} key={href} className={`citizen-nav-link ${active ? "active" : ""}`}><Icon size={18} /><span>{label}</span></Link>; })}</nav><button type="button" className="citizen-logout" onClick={() => void signOut()}><LogOut size={17} /><span>تسجيل الخروج</span></button></aside>
-    <div className="citizen-app-content"><header className="citizen-app-header"><div className="citizen-header-start"><button type="button" className="icon-button citizen-menu-button" onClick={() => setMobileOpen((value) => !value)} aria-label="فتح القائمة"><Menu size={19} /></button><span className="citizen-breadcrumb">بوابة المواطن <ChevronRight size={14} /><b>{citizenTitles[pathname] ?? "بوابة المواطن"}</b></span></div><div className="citizen-header-end"><button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button></div></header><main className="citizen-main">{children}</main></div>
+    <div className="citizen-app-content"><header className="citizen-app-header"><div className="citizen-header-start"><button type="button" className="icon-button citizen-menu-button" onClick={() => setMobileOpen((value) => !value)} aria-label="فتح القائمة"><Menu size={19} /></button><span className="citizen-breadcrumb">بوابة المواطن <ChevronRight size={14} /><b>{citizenTitles[pathname] ?? "بوابة المواطن"}</b></span></div><div className="citizen-header-end"><button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button></div></header>{logoutError && <p className="citizen-message citizen-message-error" role="alert">{logoutError}</p>}<main className="citizen-main">{children}</main></div>
   </div></CitizenContext.Provider>;
 }
 
