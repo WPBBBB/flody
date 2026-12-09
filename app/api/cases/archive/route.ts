@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/supabase/require-admin";
 import { toEnglishDigits } from "@/lib/number-format";
 
 const archivedStatuses = ["completed", "rejected", "postponed"] as const;
@@ -19,6 +20,54 @@ async function requireEmployee() {
 
 function normalizeSearch(value: string) {
   return toEnglishDigits(value.trim()).replace(/[,()%_*\\]/g, "");
+}
+
+function collectStoragePaths(value: unknown, paths: Set<string>) {
+  if (Array.isArray(value)) { for (const item of value) collectStoragePaths(item, paths); return; }
+  if (!value || typeof value !== "object") return;
+  for (const [key, child] of Object.entries(value)) {
+    if (["path", "storage_path", "attachment_path", "outgoing_attachment_path"].includes(key)
+      && typeof child === "string" && child && !child.startsWith("http")) paths.add(child);
+    else collectStoragePaths(child, paths);
+  }
+}
+
+export async function DELETE(request: Request) {
+  const gate = await requireAdmin();
+  if ("response" in gate) return gate.response;
+  const body = await request.json().catch(() => null) as { ids?: unknown } | null;
+  if (!Array.isArray(body?.ids)) return NextResponse.json({ error: "حدد حالة واحدة على الأقل لحذفها." }, { status: 400 });
+  const ids = [...new Set(body.ids.filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))];
+  if (!ids.length || ids.length > 100) return NextResponse.json({ error: "قائمة الحالات المحددة غير صالحة." }, { status: 400 });
+
+  const { data: selected, error: selectError } = await gate.admin.from("mail_cases")
+    .select("id,status,attachment_path,outgoing_attachment_path,request_attachments,incoming_books,outgoing_books")
+    .in("id", ids).in("status", [...archivedStatuses]);
+  if (selectError) return NextResponse.json({ error: `تعذر تحميل الحالات المحددة: ${selectError.message}` }, { status: 500 });
+  if (!selected?.length || selected.length !== ids.length) {
+    return NextResponse.json({ error: "تتضمن القائمة حالات غير موجودة أو غير مؤرشفة." }, { status: 400 });
+  }
+
+  const caseIds = selected.map((item) => item.id);
+  const { data: attachments, error: attachmentError } = await gate.admin.from("mail_case_attachments")
+    .select("storage_path").in("case_id", caseIds);
+  if (attachmentError) return NextResponse.json({ error: `تعذر تحميل مرفقات الحالات: ${attachmentError.message}` }, { status: 500 });
+
+  const storagePaths = new Set<string>((attachments ?? []).map((item) => item.storage_path));
+  for (const item of selected) collectStoragePaths(item, storagePaths);
+
+  const { data: deleted, error: deleteError } = await gate.admin.from("mail_cases")
+    .delete().in("id", caseIds).in("status", [...archivedStatuses]).select("id");
+  if (deleteError) return NextResponse.json({ error: `تعذر حذف الحالات: ${deleteError.message}` }, { status: 500 });
+  if (!deleted?.length) return NextResponse.json({ error: "لم يتم حذف أي حالة." }, { status: 409 });
+
+  let storageWarning: string | undefined;
+  const paths = [...storagePaths];
+  for (let offset = 0; offset < paths.length; offset += 100) {
+    const { error } = await gate.admin.storage.from(bucketName).remove(paths.slice(offset, offset + 100));
+    if (error) storageWarning = error.message;
+  }
+  return NextResponse.json({ ok: true, deleted: deleted.length, ...(storageWarning ? { storageWarning } : {}) });
 }
 
 export async function GET(request: Request) {

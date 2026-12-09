@@ -81,6 +81,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .button-small { min-height: 39px; padding-inline: 15px; }
 .button-outline { border-color: var(--line-strong); background: var(--surface); color: var(--text); }
 .button-outline:hover { background: var(--surface-hover); }
+.button-danger { border-color: rgba(190, 55, 55, .22); background: rgba(190, 55, 55, .09); color: #c74343; }
+.button-danger:hover { background: rgba(190, 55, 55, .15); }
+.button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 .hero { min-height: 570px; flex: 1 0 auto; display: grid; grid-template-columns: .96fr 1.04fr; align-items: center; gap: 48px; padding-block: 47px 62px; }
 .hero-copy { padding-block: 16px; }
 .eyebrow { color: var(--green); font-size: 11px; font-weight: 600; letter-spacing: .1px; display: inline-flex; align-items: center; gap: 8px; }

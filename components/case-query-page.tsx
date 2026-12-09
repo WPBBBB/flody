@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Eye, FileText, Filter, Maximize2, Search, X } from "lucide-react";
+import { Download, Eye, FileText, Filter, Maximize2, Search, Trash2, X } from "lucide-react";
 import { toEnglishDigits } from "@/lib/number-format";
 
 type ArchiveCase = {
@@ -72,7 +72,7 @@ function getBooks(value: unknown, legacyNumber: string | null, legacyDate: strin
 
 export function CaseQueryPage() {
   const [cases, setCases] = useState<ArchiveCase[]>([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -82,6 +82,18 @@ export function CaseQueryPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [detail, setDetail] = useState<ArchiveDetail | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const selectedId = selectedIds.length === 1 ? selectedIds[0] : "";
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" }).then(async (response) => {
+      if (!response.ok) return;
+      const result = await response.json();
+      if (active) setIsAdmin(result.user?.role === "admin");
+    }).catch(() => { if (active) setIsAdmin(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -103,7 +115,7 @@ export function CaseQueryPage() {
 
   async function openPreview(id = selectedId) {
     if (!id) { setError("حدد حالة واحدة لمعاينتها."); return; }
-    setSelectedId(id);
+    setSelectedIds([id]);
     setBusy(true); setError(""); setDetail(null);
     try {
       const response = await fetch(`/api/cases/archive?id=${encodeURIComponent(id)}`, { cache: "no-store" });
@@ -136,16 +148,56 @@ export function CaseQueryPage() {
     finally { setBusy(false); }
   }
 
+  async function deleteSelected() {
+    if (!isAdmin) return;
+    if (!selectedIds.length) { setError("حدد حالة واحدة على الأقل لحذفها."); return; }
+    if (!window.confirm(`سيتم حذف ${selectedIds.length} حالة ومرفقاتها نهائياً. هل تريد المتابعة؟`)) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/cases/archive", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "تعذر حذف الحالات.");
+      setSelectedIds([]);
+      setDetail(null);
+      const params = new URLSearchParams({ page: String(page), q: query, status });
+      const refreshed = await fetch(`/api/cases/archive?${params}`, { cache: "no-store" });
+      const refreshedResult = await refreshed.json();
+      if (!refreshed.ok) throw new Error(refreshedResult.error ?? "تم الحذف، وتعذر تحديث القائمة.");
+      setCases(refreshedResult.cases ?? []);
+      setTotal(refreshedResult.total ?? 0);
+      setTotalPages(refreshedResult.totalPages ?? 1);
+      if (page > Number(refreshedResult.totalPages ?? 1)) setPage(Number(refreshedResult.totalPages ?? 1));
+      if (result.storageWarning) setError(`حُذفت الحالات، لكن تعذر حذف بعض ملفات التخزين: ${result.storageWarning}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "تعذر الاتصال بالخادم.");
+    } finally { setBusy(false); }
+  }
+
+  function toggleSelected(id: string) {
+    setSelectedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+  }
+
+  function toggleVisibleSelection() {
+    const ids = cases.map((item) => item.id);
+    setSelectedIds((current) => ids.every((id) => current.includes(id))
+      ? current.filter((id) => !ids.includes(id))
+      : [...new Set([...current, ...ids])]);
+  }
+
   return <div className="section-page case-query-page">
     <div className="page-title-row"><div><h1>استعلام عن الحالات</h1><p>الحالات المكتملة والمرفوضة والمؤجلة وسجل مراحلها.</p></div></div>
     <section className="panel case-query-toolbar">
-      <div className="case-query-actions"><button type="button" className="button button-primary" onClick={() => void openPreview()} disabled={busy}><Eye size={15} /> معاينة</button><button type="button" className="button button-outline" onClick={() => void downloadData()} disabled={busy}><Download size={15} /> تحميل البيانات</button>{busy && <span className="case-query-busy" role="status">جارٍ تحميل البيانات...</span>}</div>
-      <div className="case-query-filters"><label className="search-field"><Search size={16} /><input value={query} onChange={(event) => { setQuery(toEnglishDigits(event.target.value)); setPage(1); setSelectedId(""); }} placeholder="ابحث برقم الحالة أو الهاتف أو الاسم أو أرقام الكتب أو الجهة..." aria-label="بحث في الحالات" /></label><label className="case-query-status"><Filter size={15} /><select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setSelectedId(""); }} aria-label="تصفية حسب الحالة"><option value="all">كل الحالات المؤرشفة</option><option value="completed">مكتمل</option><option value="rejected">مرفوض</option><option value="postponed">مؤجل</option></select></label></div>
+      <div className="case-query-actions"><button type="button" className="button button-primary" onClick={() => void openPreview()} disabled={busy || selectedIds.length !== 1}><Eye size={15} /> معاينة</button><button type="button" className="button button-outline" onClick={() => void downloadData()} disabled={busy || selectedIds.length !== 1}><Download size={15} /> تحميل البيانات</button>{isAdmin && <button type="button" className="button button-danger" onClick={() => void deleteSelected()} disabled={busy || !selectedIds.length}><Trash2 size={15} /> حذف{selectedIds.length ? ` (${toEnglishDigits(String(selectedIds.length))})` : ""}</button>}{busy && <span className="case-query-busy" role="status">جارٍ تحميل البيانات...</span>}</div>
+      <div className="case-query-filters"><label className="search-field"><Search size={16} /><input value={query} onChange={(event) => { setQuery(toEnglishDigits(event.target.value)); setPage(1); setSelectedIds([]); }} placeholder="ابحث برقم الحالة أو الهاتف أو الاسم أو أرقام الكتب أو الجهة..." aria-label="بحث في الحالات" /></label><label className="case-query-status"><Filter size={15} /><select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setSelectedIds([]); }} aria-label="تصفية حسب الحالة"><option value="all">كل الحالات المؤرشفة</option><option value="completed">مكتمل</option><option value="rejected">مرفوض</option><option value="postponed">مؤجل</option></select></label></div>
     </section>
     {error && <p className="users-feedback users-error" role="alert">{error}</p>}
-    <section className="panel case-query-table-panel"><div className="table-scroll"><table className="mail-table case-query-table"><thead><tr><th className="inbox-select-cell">تحديد</th><th>رقم الحالة</th><th>اسم صاحب الطلب</th><th>الموضوع</th><th>الجهة المعنية</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody>
-      {loading ? Array.from({ length: 10 }, (_, index) => <tr key={`query-skeleton-${index}`} className="skeleton-table-row"><td><span className="skeleton-circle" /></td><td><span className="skeleton-line skeleton-line-wide" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td></tr>) : cases.map((item) => <tr key={item.id} className={selectedId === item.id ? "case-query-selected" : ""} onDoubleClick={() => void openPreview(item.id)}><td className="inbox-select-cell"><input type="radio" name="archive-case" aria-label={`تحديد الحالة ${item.case_number}`} checked={selectedId === item.id} onChange={() => setSelectedId(item.id)} /></td><td className="mail-code" dir="ltr">{toEnglishDigits(item.case_number)}</td><td>{item.requester_name}</td><td>{item.subject || "—"}</td><td>{item.concerned_entity || "—"}</td><td><span className={`status-pill status-${item.status === "completed" ? "green" : item.status === "rejected" ? "red" : "amber"}`}><i />{statusLabels[item.status] ?? item.status}</span></td><td dir="ltr">{formatDay(item.created_at)}</td></tr>)}
-    </tbody></table></div>{!loading && !cases.length && <div className="inbox-empty">{error ? "" : "لا توجد حالات مكتملة أو مرفوضة أو مؤجلة."}</div>}<div className="inbox-count">عدد الحالات: <b>{loading ? "…" : toEnglishDigits(String(total))}</b></div><div className="inbox-pagination"><button type="button" className="button button-outline" disabled={loading || page <= 1} onClick={() => { setSelectedId(""); setPage((value) => value - 1); }}>السابق</button><span>صفحة {toEnglishDigits(String(page))} من {toEnglishDigits(String(totalPages))}</span><button type="button" className="button button-outline" disabled={loading || page >= totalPages} onClick={() => { setSelectedId(""); setPage((value) => value + 1); }}>التالي</button></div></section>
+    <section className="panel case-query-table-panel"><div className="table-scroll"><table className="mail-table case-query-table"><thead><tr><th className="inbox-select-cell"><input type="checkbox" aria-label="تحديد الحالات الظاهرة" checked={cases.length > 0 && cases.every((item) => selectedIds.includes(item.id))} onChange={toggleVisibleSelection} /></th><th>رقم الحالة</th><th>اسم صاحب الطلب</th><th>الموضوع</th><th>الجهة المعنية</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody>
+      {loading ? Array.from({ length: 10 }, (_, index) => <tr key={`query-skeleton-${index}`} className="skeleton-table-row"><td><span className="skeleton-circle" /></td><td><span className="skeleton-line skeleton-line-wide" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td><td><span className="skeleton-line" /></td></tr>) : cases.map((item) => <tr key={item.id} className={selectedIds.includes(item.id) ? "case-query-selected" : ""} onDoubleClick={() => void openPreview(item.id)}><td className="inbox-select-cell"><input type="checkbox" aria-label={`تحديد الحالة ${item.case_number}`} checked={selectedIds.includes(item.id)} onChange={() => toggleSelected(item.id)} /></td><td className="mail-code" dir="ltr">{toEnglishDigits(item.case_number)}</td><td>{item.requester_name}</td><td>{item.subject || "—"}</td><td>{item.concerned_entity || "—"}</td><td><span className={`status-pill status-${item.status === "completed" ? "green" : item.status === "rejected" ? "red" : "amber"}`}><i />{statusLabels[item.status] ?? item.status}</span></td><td dir="ltr">{formatDay(item.created_at)}</td></tr>)}
+    </tbody></table></div>{!loading && !cases.length && <div className="inbox-empty">{error ? "" : "لا توجد حالات مكتملة أو مرفوضة أو مؤجلة."}</div>}<div className="inbox-count">عدد الحالات: <b>{loading ? "…" : toEnglishDigits(String(total))}</b></div><div className="inbox-pagination"><button type="button" className="button button-outline" disabled={loading || page <= 1} onClick={() => { setSelectedIds([]); setPage((value) => value - 1); }}>السابق</button><span>صفحة {toEnglishDigits(String(page))} من {toEnglishDigits(String(totalPages))}</span><button type="button" className="button button-outline" disabled={loading || page >= totalPages} onClick={() => { setSelectedIds([]); setPage((value) => value + 1); }}>التالي</button></div></section>
 
     {(busy && !detail || detail) && <ArchivePreview detail={detail} loading={busy && !detail} downloading={busy} onClose={() => { setDetail(null); setBusy(false); }} onDownloadAll={() => void downloadData()} />}
   </div>;
