@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { rememberSessionCookieName, sessionCookieMaxAge } from "@/lib/supabase/session-persistence";
 import { toEnglishDigits } from "@/lib/number-format";
 
 function normalizeIraqiPhone(value: string) {
@@ -14,7 +15,7 @@ function normalizeIraqiPhone(value: string) {
 
 export async function POST(request: Request) {
   try {
-  const body = await request.json().catch(() => null) as { identifier?: string; password?: string } | null;
+  const body = await request.json().catch(() => null) as { identifier?: string; password?: string; remember_session?: boolean } | null;
   const identifier = body?.identifier?.trim();
   const password = body?.password;
   if (!identifier || !password) return NextResponse.json({ error: "أدخل اسم المستخدم أو رقم الهاتف وكلمة المرور." }, { status: 400 });
@@ -36,11 +37,24 @@ export async function POST(request: Request) {
     if (error) return NextResponse.json({ error: "تعذر تجهيز تسجيل الدخول لهذا المستخدم." }, { status: 500 });
   }
 
-  const supabase = await createSupabaseServerClient();
+  const rememberSession = body?.remember_session === true;
+  const supabase = await createSupabaseServerClient({ rememberSession });
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return NextResponse.json({ error: "بيانات الدخول غير صحيحة." }, { status: 401 });
 
-  return NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true });
+  if (rememberSession) {
+    response.cookies.set(rememberSessionCookieName, "1", {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: sessionCookieMaxAge,
+    });
+  } else {
+    response.cookies.delete(rememberSessionCookieName);
+  }
+  return response;
   } catch (error) {
     console.error("Sign-in API failed:", error);
     return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات. تحقق من متغيرات Supabase وسجلات Vercel." }, { status: 500 });

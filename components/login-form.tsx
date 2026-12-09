@@ -13,6 +13,7 @@ export default function LoginForm() {
   const { theme, toggleTheme } = useTheme();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberSession, setRememberSession] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +35,7 @@ export default function LoginForm() {
     }
     setSubmitting(true);
     try {
-      const response = await fetch("/api/auth/sign-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: toEnglishDigits(identifier.trim()), password }) });
+      const response = await fetch("/api/auth/sign-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: toEnglishDigits(identifier.trim()), password, remember_session: rememberSession }) });
       const responseText = await response.text();
       let result: { error?: string } = {};
       if (responseText.trim()) {
@@ -61,6 +62,7 @@ export default function LoginForm() {
             <div className="input-wrap"><UserRound size={18} /><input id="identifier" value={identifier} onChange={(e) => setIdentifier(toEnglishDigits(e.target.value))} placeholder="أدخل اسم المستخدم أو رقم الهاتف" autoComplete="username" /></div>
             <div className="password-label"><label htmlFor="password">كلمة المرور</label><Link href="/forgot-password" className="forgot-link">نسيت كلمة المرور؟</Link></div>
             <div className="input-wrap"><LockKeyhole size={18} /><input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="أدخل كلمة المرور" autoComplete="current-password" /><button type="button" className="field-action" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+            <label className="remember-session-option"><input type="checkbox" checked={rememberSession} onChange={(event) => setRememberSession(event.target.checked)} /> <span>تذكّرني على هذا الجهاز</span></label>
             {message && <p className="form-message" role="status">{message}</p>}
             <button type="submit" className="button button-primary login-submit" disabled={submitting}>{submitting && <span className="loading-spinner" />} {submitting ? "جارٍ تسجيل الدخول..." : <>تسجيل الدخول <ArrowRight size={17} /></>}</button>
             {submitting && <div className="login-loading-skeleton" role="status"><span className="skeleton-line skeleton-line-wide" /><span>جارٍ التحقق من بيانات الدخول...</span></div>}

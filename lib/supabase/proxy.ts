@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isRememberedSessionCookie, rememberSessionCookieName, sessionCookieMaxAge } from "@/lib/supabase/session-persistence";
 
 export async function refreshSupabaseSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -8,6 +9,11 @@ export async function refreshSupabaseSession(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
+    cookieOptions: {
+      maxAge: isRememberedSessionCookie(request.cookies.get(rememberSessionCookieName)?.value)
+        ? sessionCookieMaxAge
+        : undefined,
+    },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet) => {

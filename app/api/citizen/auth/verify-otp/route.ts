@@ -1,15 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { hashResetValue, safeHashEqual } from "@/lib/password-reset";
-import { createCitizenSessionToken, isCitizenSessionConfigured, setCitizenSessionCookie } from "@/lib/citizen-session";
+import { isCitizenSessionConfigured, setCitizenSessionCookie } from "@/lib/citizen-session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json().catch(() => null) as { challenge_id?: string; code?: string } | null;
+    const body = await request.json().catch(() => null) as { challenge_id?: string; code?: string; remember_session?: boolean } | null;
     const challengeId = body?.challenge_id;
+    const rememberSession = body?.remember_session === true;
     const code = typeof body?.code === "string" ? body.code.replace(/\D/g, "") : "";
     if (!challengeId || !/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) return NextResponse.json({ error: "أدخل رمز التحقق المكوّن من 6 أرقام." }, { status: 400 });
     if (!isCitizenSessionConfigured()) return NextResponse.json({ error: "بوابة المواطن غير مهيأة على الخادم." }, { status: 503 });
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
       const { data: profile, error: profileError } = await admin.from("citizen_profiles").select("user_id,is_active").eq("user_id", challenge.user_id).maybeSingle();
       if (profileError || !profile?.is_active) return NextResponse.json({ error: "حساب المواطن غير نشط." }, { status: 403 });
       const response = NextResponse.json({ ok: true });
-      setCitizenSessionCookie(response, profile.user_id);
+      setCitizenSessionCookie(response, profile.user_id, rememberSession);
       return response;
     }
 
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
       throw completeError;
     }
     const response = NextResponse.json({ ok: true });
-    setCitizenSessionCookie(response, authData.user.id);
+    setCitizenSessionCookie(response, authData.user.id, rememberSession);
     return response;
   } catch (error) {
     console.error("Citizen OTP verification failed:", error);

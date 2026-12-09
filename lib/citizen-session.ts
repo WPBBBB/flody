@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { sessionCookieMaxAge } from "@/lib/supabase/session-persistence";
 
 export const citizenCookieName = "flody-citizen-session";
 const sessionDurationSeconds = 60 * 60 * 24 * 30;
@@ -19,8 +20,9 @@ function sign(value: string) {
   return createHmac("sha256", getSessionSecret()).update(value).digest("hex");
 }
 
-export function createCitizenSessionToken(userId: string) {
-  const payload = Buffer.from(JSON.stringify({ userId, exp: Math.floor(Date.now() / 1000) + sessionDurationSeconds })).toString("base64url");
+export function createCitizenSessionToken(userId: string, rememberSession = false) {
+  const duration = rememberSession ? sessionCookieMaxAge : sessionDurationSeconds;
+  const payload = Buffer.from(JSON.stringify({ userId, exp: Math.floor(Date.now() / 1000) + duration })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 
@@ -45,13 +47,13 @@ export async function getCitizenSessionUserId() {
   return readCitizenSessionToken(jar.get(citizenCookieName)?.value);
 }
 
-export function setCitizenSessionCookie(response: NextResponse, userId: string) {
-  response.cookies.set(citizenCookieName, createCitizenSessionToken(userId), {
+export function setCitizenSessionCookie(response: NextResponse, userId: string, rememberSession = false) {
+  response.cookies.set(citizenCookieName, createCitizenSessionToken(userId, rememberSession), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: sessionDurationSeconds,
+    ...(rememberSession ? { maxAge: sessionCookieMaxAge } : {}),
   });
   return response;
 }

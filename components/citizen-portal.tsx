@@ -43,6 +43,7 @@ export function CitizenAccessPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [rememberSession, setRememberSession] = useState(false);
   const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   function startSignup() {
@@ -73,7 +74,7 @@ export function CitizenAccessPage() {
   async function verifyOtp(value: string) {
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/citizen/auth/verify-otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ challenge_id: challengeId, code: value }) });
+      const response = await fetch("/api/citizen/auth/verify-otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ challenge_id: challengeId, code: value, remember_session: rememberSession }) });
       await readJson(response);
       const next = new URLSearchParams(window.location.search).get("next");
       router.replace(next && /^\/citizen\/track\/[0-9a-f-]{36}$/i.test(next) ? next : "/citizen/dashboard");
@@ -110,6 +111,7 @@ export function CitizenAccessPage() {
         <div className="citizen-auth-heading"><span><UserRound size={20} /></span><h1>بوابة تقديم الطلبات</h1><p>أدخل رقم هاتفك للمتابعة إلى حساب المواطن.</p></div>
         <form className="citizen-auth-form" onSubmit={(event) => void requestOtp("login", event)}>
           <label htmlFor="citizen-phone">رقم الهاتف</label><input id="citizen-phone" className="citizen-form-input" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(event) => setPhone(toEnglishDigits(event.target.value))} onBlur={() => { const formatted = normalizeIraqiMobileNumber(phone); if (formatted) setPhone(formatted); }} placeholder="078 0000 0000" autoFocus />
+          <label className="remember-session-option"><input type="checkbox" checked={rememberSession} onChange={(event) => setRememberSession(event.target.checked)} /> <span>تذكّرني على هذا الجهاز</span></label>
           {error && <p className="citizen-message citizen-message-error" role="alert">{error}</p>}
           {notice && <p className="citizen-message citizen-message-info" role="status">{notice}</p>}
           <button type="submit" className="button button-primary citizen-submit" disabled={busy}>{busy && <LoaderCircle className="spin" size={16} />}{busy ? "جارٍ إرسال الرمز..." : <>متابعة <ArrowLeft size={16} /></>}</button>
@@ -123,6 +125,7 @@ export function CitizenAccessPage() {
         <form className="citizen-auth-form" onSubmit={(event) => void requestOtp("signup", event)}>
           <label htmlFor="citizen-full-name">الاسم الثلاثي</label><input id="citizen-full-name" className="citizen-form-input" value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder="الاسم الكامل" />
           <label htmlFor="citizen-signup-phone">رقم الهاتف</label><input id="citizen-signup-phone" className="citizen-form-input" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(event) => setPhone(toEnglishDigits(event.target.value))} onBlur={() => { const formatted = normalizeIraqiMobileNumber(phone); if (formatted) setPhone(formatted); }} required placeholder="078 0000 0000" />
+          <label className="remember-session-option"><input type="checkbox" checked={rememberSession} onChange={(event) => setRememberSession(event.target.checked)} /> <span>تذكّرني على هذا الجهاز</span></label>
           <label htmlFor="citizen-governorate">المحافظة</label><select id="citizen-governorate" className="citizen-form-input" value={governorate} onChange={(event) => setGovernorate(event.target.value)} required><option value="">اختر المحافظة</option>{governorates.map((item) => <option key={item} value={item}>{item}</option>)}</select>
           <label htmlFor="citizen-district">المنطقة أو القضاء</label><div className="citizen-input-with-icon"><MapPin size={17} /><input id="citizen-district" className="citizen-form-input" value={district} onChange={(event) => setDistrict(event.target.value)} required minLength={2} maxLength={100} placeholder="أدخل المنطقة أو القضاء" /></div>
           {error && <p className="citizen-message citizen-message-error" role="alert">{error}</p>}

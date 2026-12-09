@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { useTheme } from "@/components/theme-provider";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { DeviceAccount, rememberDeviceAccount } from "@/lib/account-switcher";
 import { AccountSwitcher } from "@/components/account-switcher";
 
@@ -85,11 +84,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const handleLogout = async () => {
     setLogoutError("");
     try {
-      const { error } = await createSupabaseBrowserClient().auth.signOut();
-      if (error) {
-        const response = await fetch("/api/auth/sign-out", { method: "POST" });
-        if (!response.ok) throw new Error("تعذر تسجيل الخروج. حاول مجدداً.");
-      }
+      const response = await fetch("/api/auth/sign-out", { method: "POST" });
+      if (!response.ok) throw new Error("تعذر تسجيل الخروج. حاول مجدداً.");
       window.location.assign("/");
     } catch (error) {
       setLogoutError(error instanceof Error ? error.message : "تعذر تسجيل الخروج. حاول مجدداً.");
