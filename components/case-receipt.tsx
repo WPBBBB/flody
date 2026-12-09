@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Download, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Download, LoaderCircle } from "lucide-react";
 import QRCode from "qrcode";
 
 export type CaseReceiptData = {
@@ -14,7 +14,7 @@ export type CaseReceiptData = {
   concernedEntity?: string;
 };
 
-export function CaseReceipt({ data }: { data: CaseReceiptData }) {
+export function CaseReceipt({ data, onContinue }: { data: CaseReceiptData; onContinue: () => void }) {
   const receiptRef = useRef<HTMLElement>(null);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrUrl, setQrUrl] = useState("");
@@ -46,6 +46,7 @@ export function CaseReceipt({ data }: { data: CaseReceiptData }) {
       {busy ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />}
       {busy ? "جارٍ تجهيز ملف PDF..." : "تحميل البيانات PDF"}
     </button>
+    <button type="button" className="button button-outline case-receipt-continue" onClick={onContinue}>متابعة <ArrowLeft size={16} /></button>
   </div>;
 }
 
