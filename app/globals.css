@@ -567,6 +567,30 @@ html body .case-report-empty { margin: 0; color: #66717d; }
   html body .archive-delete-overlay { padding: 10px; }
   html body .archive-delete-dialog { padding: 18px; }
 }
+
+/* Realtime citizen case notifications */
+html body .notification-anchor { position: relative; }
+html body .notification-trigger { position: relative; }
+html body .notification-count { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; color: #fff; background: #d14e48; border: 2px solid var(--surface); border-radius: 999px; font-size: 9px; line-height: 1; font-variant-numeric: tabular-nums; }
+html body .notification-popover { position: absolute; z-index: 80; top: calc(100% + 10px); left: 0; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: hidden; display: flex; flex-direction: column; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.2); }
+html body .notification-popover > header { min-height: 44px; padding: 0 13px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+html body .notification-popover > header b { color: var(--text-strong); }
+html body .notification-popover > header span { min-width: 20px; height: 20px; display: grid; place-items: center; color: var(--green); background: var(--surface-soft); border-radius: 999px; font-size: 10px; }
+html body .notification-list { overflow: auto; display: grid; }
+html body .notification-item { min-width: 0; padding: 12px; display: grid; grid-template-columns: 32px minmax(0, 1fr) 34px; align-items: start; gap: 9px; border-bottom: 1px solid var(--line); }
+html body .notification-item:last-child { border-bottom: 0; }
+html body .notification-item-icon { width: 31px; height: 31px; display: grid; place-items: center; color: #21876c; background: color-mix(in srgb, #21876c 11%, var(--surface)); border-radius: 9px; }
+html body .notification-item-copy { min-width: 0; display: grid; gap: 4px; }
+html body .notification-item-copy b { color: var(--text-strong); font-size: 11px; }
+html body .notification-item-copy p { margin: 0; color: var(--text); font-size: 10px; line-height: 1.6; }
+html body .notification-item-copy small { color: var(--muted); font-size: 9px; }
+html body .notification-open-button { width: 32px; height: 32px; color: var(--green); border: 1px solid var(--line); border-radius: 8px; }
+html body .notification-open-button:hover { background: var(--surface-soft); }
+html body .notification-empty, html body .notification-error { margin: 0; padding: 20px 14px; color: var(--muted); text-align: center; font-size: 10px; }
+html body .notification-error { color: #bf5148; }
+html body .inbox-table tbody tr.inbox-notification-highlight { animation: inbox-notification-flash 1s ease-in-out both; }
+@keyframes inbox-notification-flash { 0%, 100% { background: transparent; } 15%, 55% { background: #ffe878; } 35%, 75% { background: #fff5bf; } }
+@media (max-width: 600px) { html body .notification-popover { left: auto; right: -34px; width: min(360px, calc(100vw - 18px)); } }
 html body .account-switch-button { width: 100%; min-height: 37px; margin-top: 8px; justify-content: center; color: #fff; background: #173f70; border: 1px solid #173f70; }
 html body .account-switch-button:hover { color: #fff; background: #12345d; }
 html body .account-switcher-overlay { position: fixed; z-index: 180; inset: 0; padding: 18px; display: grid; place-items: center; background: rgba(12,18,26,.48); backdrop-filter: blur(3px); }

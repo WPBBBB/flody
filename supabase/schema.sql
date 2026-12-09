@@ -117,6 +117,21 @@ create table public.mail_case_events (
   created_at timestamptz not null default now()
 );
 
+create table public.mail_case_notifications (
+  id uuid primary key default gen_random_uuid(),
+  case_id uuid not null unique references public.mail_cases(id) on delete cascade,
+  title text not null default 'حالة جديدة',
+  description text not null,
+  created_at timestamptz not null default now()
+);
+
+create table public.mail_case_notification_reads (
+  notification_id uuid not null references public.mail_case_notifications(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
+  read_at timestamptz not null default now(),
+  primary key (notification_id, user_id)
+);
+
 create table public.citizen_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
   full_name text not null,
@@ -158,6 +173,8 @@ create index mail_cases_requester_phone_trgm_idx on public.mail_cases using gin 
 create index mail_cases_case_number_trgm_idx on public.mail_cases using gin (case_number gin_trgm_ops);
 create index mail_case_attachments_case_category_idx on public.mail_case_attachments (case_id, category, created_at, id);
 create index mail_case_events_case_created_idx on public.mail_case_events (case_id, created_at, id);
+create index mail_case_notifications_created_at_idx on public.mail_case_notifications (created_at desc, id desc);
+create index mail_case_notification_reads_user_idx on public.mail_case_notification_reads (user_id, notification_id);
 create index users_full_name_trgm_idx on public.users using gin (full_name gin_trgm_ops);
 create index users_username_trgm_idx on public.users using gin (username gin_trgm_ops);
 create index users_phone_trgm_idx on public.users using gin (phone gin_trgm_ops);
@@ -200,11 +217,39 @@ alter table public.correspondence_events enable row level security;
 alter table public.mail_cases enable row level security;
 alter table public.mail_case_attachments enable row level security;
 alter table public.mail_case_events enable row level security;
+alter table public.mail_case_notifications enable row level security;
+alter table public.mail_case_notification_reads enable row level security;
 alter table public.citizen_profiles enable row level security;
 alter table public.citizen_auth_challenges enable row level security;
 alter table public.mail_cases replica identity full;
 revoke all on public.mail_case_events from anon, authenticated;
 grant all on public.mail_case_events to service_role;
+revoke all on public.mail_case_notifications from anon, authenticated;
+revoke all on public.mail_case_notification_reads from anon, authenticated;
+grant select on public.mail_case_notifications to authenticated;
+grant select on public.mail_case_notification_reads to authenticated;
+grant all on public.mail_case_notifications to service_role;
+grant all on public.mail_case_notification_reads to service_role;
+
+create or replace function public.create_citizen_case_notification()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.case_type = 'citizen_request' then
+    insert into public.mail_case_notifications (case_id, title, description)
+    values (new.id, 'حالة جديدة', 'تم رفع حالة جديدة من قبل المواطن: ' || coalesce(new.requester_name, ''))
+    on conflict (case_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.create_citizen_case_notification() from public, anon, authenticated;
+create trigger mail_cases_create_citizen_notification
+  after insert on public.mail_cases
+  for each row execute function public.create_citizen_case_notification();
 
 do $$
 begin
@@ -216,6 +261,24 @@ begin
         and tablename = 'mail_cases'
     ) then
     alter publication supabase_realtime add table public.mail_cases;
+  end if;
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'mail_case_notifications'
+    ) then
+    alter publication supabase_realtime add table public.mail_case_notifications;
+  end if;
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'mail_case_notification_reads'
+    ) then
+    alter publication supabase_realtime add table public.mail_case_notification_reads;
   end if;
 end $$;
 
@@ -247,6 +310,14 @@ grant select on public.mail_cases to authenticated;
 create policy "Active employees can receive mail case updates"
 on public.mail_cases for select to authenticated
 using ((select public.can_receive_mail_case_updates()));
+
+create policy "Active employees can receive case notifications"
+on public.mail_case_notifications for select to authenticated
+using ((select public.can_receive_mail_case_updates()));
+
+create policy "Employees can read their notification receipts"
+on public.mail_case_notification_reads for select to authenticated
+using (user_id = (select auth.uid()) and (select public.can_receive_mail_case_updates()));
 
 create policy "Users can read assigned or created correspondence"
 on public.correspondence for select to authenticated

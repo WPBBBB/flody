@@ -100,6 +100,8 @@ export function InboxPage() {
   const [previewError, setPreviewError] = useState("");
   const [editCase, setEditCase] = useState<MailCase | null>(null);
   const [actionCase, setActionCase] = useState<MailCase | null>(null);
+  const [highlightedCaseId, setHighlightedCaseId] = useState("");
+  const notificationTargetRef = useRef("");
   const [confirmStep, setConfirmStep] = useState(false);
   const [rejectStep, setRejectStep] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -122,6 +124,44 @@ export function InboxPage() {
   casesRef.current = cases;
   totalRef.current = total;
   filtersRef.current = { page, query, statusFilter };
+
+  useEffect(() => {
+    let active = true;
+    async function openNotificationCase(caseId: string) {
+      if (!/^[0-9a-f-]{36}$/i.test(caseId) || notificationTargetRef.current === caseId) return;
+      notificationTargetRef.current = caseId;
+      try {
+        const response = await fetch(`/api/cases?id=${encodeURIComponent(caseId)}`, { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "تعذر فتح الحالة من الإشعار.");
+        if (!active) return;
+        setPage(1);
+        setQuery(toEnglishDigits(result.case.case_number));
+        setHighlightedCaseId(result.case.id);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "تعذر فتح الحالة من الإشعار.");
+      }
+    }
+    function handleNotification(event: Event) {
+      const caseId = (event as CustomEvent<{ caseId?: string }>).detail?.caseId;
+      if (caseId) void openNotificationCase(caseId);
+    }
+    window.addEventListener("flody-open-inbox-case", handleNotification);
+    const initialCaseId = new URLSearchParams(window.location.search).get("caseId");
+    if (initialCaseId) void openNotificationCase(initialCaseId);
+    return () => { active = false; notificationTargetRef.current = ""; window.removeEventListener("flody-open-inbox-case", handleNotification); };
+  }, []);
+
+  useEffect(() => {
+    if (!highlightedCaseId || loading || !cases.some((item) => item.id === highlightedCaseId)) return;
+    setSelectedIds([highlightedCaseId]);
+    document.querySelector<HTMLElement>(`[data-case-id="${highlightedCaseId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const url = new URL(window.location.href);
+    url.searchParams.delete("caseId");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    const timer = window.setTimeout(() => setHighlightedCaseId(""), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cases, highlightedCaseId, loading]);
 
   const toggleSelected = useCallback((id: string, checked: boolean) => {
     setSelectedIds((current) => checked ? (current.includes(id) ? current : [...current, id]) : current.filter((entry) => entry !== id));
@@ -390,7 +430,7 @@ export function InboxPage() {
     </section>
     {message && <p className="users-feedback users-success" role="status">{message}</p>}{error && <p className="users-feedback users-error" role="alert">{error}</p>}
     <section className="panel inbox-table-panel"><div className="table-scroll"><table className="mail-table inbox-table"><thead><tr><th className="inbox-row-number">#</th><th className="inbox-select-cell"><span className="sr-only">تحديد الصف</span></th><th>رقم الحالة</th><th>اسم صاحب الطلب</th><th>الموضوع</th><th>الجهة المعنية</th><th>حالة الطلب</th></tr></thead><tbody>
-      {loading ? Array.from({ length: 20 }, (_, index) => <tr key={`skeleton-${index}`} className="skeleton-table-row"><td><SkeletonLine /></td><td><SkeletonCircle /></td><td><SkeletonLine wide /></td><td><SkeletonLine /></td><td><SkeletonLine /></td><td><SkeletonLine /></td><td><SkeletonLine /></td></tr>) : cases.map((item, index) => <InboxCaseRow key={item.id} item={item} rowNumber={(page - 1) * inboxPageSize + index + 1} selected={selectedIds.includes(item.id)} onToggle={toggleSelected} />)}
+      {loading ? Array.from({ length: 20 }, (_, index) => <tr key={`skeleton-${index}`} className="skeleton-table-row"><td><SkeletonLine /></td><td><SkeletonCircle /></td><td><SkeletonLine wide /></td><td><SkeletonLine /></td><td><SkeletonLine /></td><td><SkeletonLine /></td><td><SkeletonLine /></td></tr>) : cases.map((item, index) => <InboxCaseRow key={item.id} item={item} rowNumber={(page - 1) * inboxPageSize + index + 1} selected={selectedIds.includes(item.id)} highlighted={item.id === highlightedCaseId} onToggle={toggleSelected} />)}
     </tbody></table></div>{!loading && !cases.length && !error && <div className="inbox-empty">لا توجد طلبات مطابقة.</div>}{error && <div className="inbox-empty">{error}</div>}<div className="inbox-count">عدد الطلبات: {loading ? <SkeletonLine /> : <b>{toEnglishDigits(String(total))}</b>}</div><div className="inbox-pagination"><button type="button" className="button button-outline" disabled={loading || page <= 1} onClick={() => { setSelectedIds([]); setPage((value) => Math.max(1, value - 1)); }}>السابق</button><span>صفحة {toEnglishDigits(String(page))} من {toEnglishDigits(String(totalPages))}</span><button type="button" className="button button-outline" disabled={loading || page >= totalPages} onClick={() => { setSelectedIds([]); setPage((value) => Math.min(totalPages, value + 1)); }}>التالي</button></div></section>
 
     {previewCase && <div className="case-preview-overlay"><section className="case-preview-modal" role="dialog" aria-modal="true" aria-labelledby="case-preview-title"><header className="case-preview-header"><button type="button" className="icon-button case-preview-close" aria-label="إغلاق المعاينة" onClick={closePreview}><X size={20} /></button><div><h2 id="case-preview-title">معاينة الحالة</h2><p dir="ltr">{toEnglishDigits(previewCase.case_number)}</p></div></header>{previewError && <p className="users-feedback users-error">{previewError}</p>}<div className="case-preview-layout">
@@ -412,8 +452,8 @@ export function InboxPage() {
   </div>;
 }
 
-const InboxCaseRow = memo(function InboxCaseRow({ item, rowNumber, selected, onToggle }: { item: MailCase; rowNumber: number; selected: boolean; onToggle: (id: string, checked: boolean) => void }) {
-  return <tr>
+const InboxCaseRow = memo(function InboxCaseRow({ item, rowNumber, selected, highlighted, onToggle }: { item: MailCase; rowNumber: number; selected: boolean; highlighted: boolean; onToggle: (id: string, checked: boolean) => void }) {
+  return <tr data-case-id={item.id} className={highlighted ? "inbox-notification-highlight" : undefined}>
     <td className="inbox-row-number" dir="ltr">{toEnglishDigits(String(rowNumber))}</td>
     <td className="inbox-select-cell"><input type="checkbox" aria-label={`تحديد الحالة ${item.case_number}`} checked={selected} onChange={(event) => onToggle(item.id, event.target.checked)} /></td>
     <td className="mail-code" dir="ltr">{toEnglishDigits(item.case_number)}</td>
