@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 type Theme = "light" | "dark";
 export type AppFont = "ibm-plex" | "cairo" | "tajawal" | "noto" | "almarai" | "amiri" | "system";
@@ -13,7 +13,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [font, setFont] = useState<AppFont>("ibm-plex");
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       const saved = window.localStorage.getItem("flody-theme");
       if (saved === "dark" || saved === "light") {
