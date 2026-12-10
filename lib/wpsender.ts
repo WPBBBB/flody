@@ -1,34 +1,6 @@
 type WPSenderResult = { ok: true } | { ok: false; status?: number; reason: string };
 
-export function isWhatsAppSenderConfigured() {
-  const bridgeReady = Boolean(process.env.WHATSAPP_BRIDGE_URL && process.env.WHATSAPP_BRIDGE_SECRET);
-  const legacyReady = Boolean(process.env.WPSENDERX_API_KEY && process.env.WPSENDERX_SENDER_NUMBER && /^\d{10,15}$/.test(process.env.WPSENDERX_SENDER_NUMBER.replace(/\D/g, "")));
-  return bridgeReady || legacyReady;
-}
-
 export async function sendWPSenderMessage(phone: string, message: string): Promise<WPSenderResult> {
-  const bridgeUrl = process.env.WHATSAPP_BRIDGE_URL?.replace(/\/$/, "");
-  const bridgeSecret = process.env.WHATSAPP_BRIDGE_SECRET;
-  if (bridgeUrl && bridgeSecret) {
-    try {
-      const response = await fetch(`${bridgeUrl}/messages`, {
-        method: "POST",
-        headers: { "X-Bridge-Secret": bridgeSecret, "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, message }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (response.ok) return { ok: true };
-      const body = await response.json().catch(() => null) as { error?: unknown } | null;
-      const reason = typeof body?.error === "string" ? body.error.slice(0, 200) : "تعذر الإرسال من رقم واتساب المقترن.";
-      return { ok: false, status: response.status, reason };
-    } catch (error) {
-      console.error("WhatsApp bridge request failed", error instanceof Error ? error.message : "network error");
-      return { ok: false, reason: "تعذر الاتصال بخدمة واتساب المقترنة." };
-    }
-  }
-
-  // Backward compatibility until the self-hosted WhatsApp bridge is configured.
   const apiKey = process.env.WPSENDERX_API_KEY;
   const senderNumber = process.env.WPSENDERX_SENDER_NUMBER?.replace(/\D/g, "");
   const endpoint = process.env.WPSENDERX_SEND_URL || "https://backendapi.wpsenderx.com/api/messages/send";

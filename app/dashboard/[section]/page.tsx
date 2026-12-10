@@ -15,7 +15,6 @@ import { AccountManagement } from "@/components/account-management";
 import { ReportsPage } from "@/components/reports-page";
 import { BackupSettings } from "@/components/backup-settings";
 import { AppearanceSettings } from "@/components/appearance-settings";
-import { WhatsAppSettings } from "@/components/whatsapp-settings";
 
 const mail = [
   { code: "و/0876", title: "تأكيد استلام كتاب رسمي", from: "مكتب المدير", date: "1 كانون الأول 2026", status: "مكتمل", tone: "green" },
@@ -53,13 +52,11 @@ export default function SectionPage() {
   const [caseReceipt, setCaseReceipt] = useState<CaseReceiptData | null>(null);
   const [requestFiles, setRequestFiles] = useState<CaseFileDraft[]>([]);
   const [activeSettingsTab, setActiveSettingsTab] = useState("appearance");
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
   const sectionData = sections[section] ?? { title: "البريد", description: "إدارة ومتابعة المراسلات الرسمية." };
   const filtered = useMemo(() => mail.filter((item) => `${item.code} ${item.title} ${item.from} ${item.status}`.includes(query.trim())), [query]);
 
   useEffect(() => {
     if (section !== "settings") return;
-    fetch("/api/auth/me", { cache: "no-store" }).then((response) => response.json()).then((result) => setIsSystemAdmin(result.user?.role === "admin")).catch(() => setIsSystemAdmin(false));
     if (window.sessionStorage.getItem("flody-settings-tab") === "account") {
       window.sessionStorage.removeItem("flody-settings-tab");
       setActiveSettingsTab("account");
@@ -103,7 +100,7 @@ export default function SectionPage() {
     </form></>}</div>;
   }
 
-  if (section === "settings") { const visibleSettingsTabs = isSystemAdmin ? [...settingsTabs, { id: "whatsapp", label: "إعدادات الواتساب" }] : settingsTabs; return <div className="section-page settings-page"><div className="settings-tabs" role="tablist" aria-label="إعدادات النظام">{visibleSettingsTabs.map((tab) => <button key={tab.id} id={`settings-tab-${tab.id}`} className={`settings-tab ${activeSettingsTab === tab.id ? "settings-tab-active" : ""}`} type="button" role="tab" aria-selected={activeSettingsTab === tab.id} aria-controls="settings-tab-panel" onClick={() => setActiveSettingsTab(tab.id)}>{tab.label}</button>)}</div><div id="settings-tab-panel" className="settings-tab-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeSettingsTab}`} data-active-tab={activeSettingsTab}>{activeSettingsTab === "appearance" && <AppearanceSettings />}{activeSettingsTab === "users" && <UsersManagement />}{activeSettingsTab === "backup" && <BackupSettings />}{activeSettingsTab === "account" && <AccountManagement />}{activeSettingsTab === "whatsapp" && isSystemAdmin && <WhatsAppSettings />}</div></div>; }
+  if (section === "settings") return <div className="section-page settings-page"><div className="settings-tabs" role="tablist" aria-label="إعدادات النظام">{settingsTabs.map((tab) => <button key={tab.id} id={`settings-tab-${tab.id}`} className={`settings-tab ${activeSettingsTab === tab.id ? "settings-tab-active" : ""}`} type="button" role="tab" aria-selected={activeSettingsTab === tab.id} aria-controls="settings-tab-panel" onClick={() => setActiveSettingsTab(tab.id)}>{tab.label}</button>)}</div><div id="settings-tab-panel" className="settings-tab-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeSettingsTab}`} data-active-tab={activeSettingsTab}>{activeSettingsTab === "appearance" && <AppearanceSettings />}{activeSettingsTab === "users" && <UsersManagement />}{activeSettingsTab === "backup" && <BackupSettings />}{activeSettingsTab === "account" && <AccountManagement />}</div></div>;
 
   if (section === "inbox") return <InboxPage />;
   if (section === "search") return <CaseQueryPage />;
